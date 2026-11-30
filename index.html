@@ -44,12 +44,12 @@ h1{font-size:22px;line-height:1.2;margin:4px 0 12px;font-weight:700}
 h2{font-size:16px;margin:0 0 8px;font-weight:700}
 .view{display:none}.view.on{display:block}
 label.l{display:block;font-size:14px;color:var(--sub);margin:16px 0 6px;font-weight:500}
-.amt{display:flex;align-items:baseline;justify-content:center;gap:6px;border-bottom:3px solid var(--acc);padding:4px 0}
+.amt{display:flex;align-items:baseline;gap:6px;border-bottom:3px solid var(--acc);padding:4px 0}
 .amt span{font-size:36px;font-weight:600;color:var(--acc)}
-.amt input{flex:0 1 auto;min-width:2ch;max-width:100%;border:0;background:none;font-size:44px;font-weight:700;text-align:left;outline:none;font-variant-numeric:tabular-nums;width:3ch;padding:0}
+.amt input{flex:1;border:0;background:none;font-size:44px;font-weight:700;text-align:right;outline:none;font-variant-numeric:tabular-nums;width:100%}
 /* the amount on the entry form: the one field the eye should land on */
 .amtbox{margin-top:18px;background:color-mix(in srgb,var(--acc) 9%,var(--bg));border:2px solid var(--acc);border-radius:16px;padding:10px 14px 8px}
-.amtbox label{display:block;font-size:14px;font-weight:600;color:var(--acc);text-align:center}
+.amtbox label{display:block;font-size:14px;font-weight:600;color:var(--acc)}
 .amtbox .amt{border:0;padding:0}
 .amtbox .amt span{font-size:40px}
 .amtbox .amt input{font-size:56px;line-height:1.1}
@@ -577,10 +577,7 @@ const setDate = (inp, v) => { inp.value = v || ''; syncDate(inp); };
 
 /* Money fields put in thousands separators as you type, keeping the cursor after the same digit */
 const fmtNum = n => (n < 0 ? '-' : '') + Math.abs(n).toLocaleString('en-US');
-const fitAmt = inp => { if(inp.closest('.amt')) inp.style.width = Math.max(1, (inp.value || inp.placeholder || '0').length) + 0.6 + 'ch'; };
 function moneyBox(inp, signed){
-  fitAmt(inp);
-  inp.addEventListener('input', () => fitAmt(inp));
   inp.addEventListener('input', () => {
     const v = inp.value, pos = inp.selectionStart ?? v.length;
     const digitsBefore = v.slice(0, pos).replace(/\D/g, '').length;
@@ -592,10 +589,9 @@ function moneyBox(inp, signed){
     while(i < out.length && seen < digitsBefore){ if(/\d/.test(out[i])) seen++; i++; }
     if(neg && digitsBefore === 0) i = 1;
     try{ inp.setSelectionRange(i, i); }catch(e){}
-    fitAmt(inp);
   });
 }
-const setMoney = (inp, n) => { inp.value = n === '' || n == null ? '' : fmtNum(n); fitAmt(inp); };
+const setMoney = (inp, n) => { inp.value = n === '' || n == null ? '' : fmtNum(n); };
 
 /* 24-hour picker: date + hour (00–23) + minute (00–59), independent of the phone's AM/PM setting */
 const opts = n => Array.from({length:n}, (_,i) => `<option value="${pad(i)}">${pad(i)}</option>`).join('');
