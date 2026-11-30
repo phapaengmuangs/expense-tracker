@@ -251,8 +251,11 @@ details.dl[open] summary .top span:first-child::after{content:' ▴'}
     <form id="fIn" autocomplete="off" hidden>
       <div class="seg" id="inType" role="tablist" aria-label="ประเภทรายการ"></div>
       <button type="button" class="btn sm" id="openRecon" style="width:100%;margin-bottom:8px">🔍 ตรวจยอดกระเป๋าเทียบกับแอปจริง</button>
+      <div class="seg" id="inIncMode" role="tablist" aria-label="ชนิดของเงินที่รับ" hidden>
+        <button type="button" data-im="income">รายรับ</button><button type="button" data-im="refund">เงินคืน (หักรายจ่าย)</button></div>
+      <p class="hint" id="inIncHint" hidden></p>
       <div id="fCat">
-        <label class="l" for="inMain">หมวด</label>
+        <label class="l" for="inMain" id="fCatL">หมวด</label>
         <select class="f" id="inMain"></select>
         <div id="fSub"><label class="l" for="inSub">หมวดย่อย</label><select class="f" id="inSub"></select></div>
         <div class="lineinfo" id="inCatInfo" hidden></div>
@@ -405,7 +408,9 @@ details.dl[open] summary .top span:first-child::after{content:' ▴'}
     <form id="fEd" autocomplete="off">
       <div class="amt"><span>¥</span><input id="edAmt" inputmode="numeric" aria-label="จำนวนเงิน"></div>
       <div id="edFeeW"><label class="l" for="edFee">ค่าธรรมเนียม (เว้นว่าง = ไม่มี)</label><input class="f" id="edFee" inputmode="numeric" placeholder="0"></div>
-      <div id="edCatW"><label class="l" for="edCat">หมวด</label><select class="f" id="edCat"></select></div>
+      <div id="edModeW"><label class="l" for="edMode">ชนิดของเงินที่รับ</label>
+        <select class="f" id="edMode"><option value="income">รายรับ</option><option value="refund">เงินคืน (หักรายจ่าย)</option></select></div>
+      <div id="edCatW"><label class="l" for="edCat" id="edCatL">หมวด</label><select class="f" id="edCat"></select></div>
       <div id="edGoalW"><label class="l" for="edGoal">กระปุก</label><select class="f" id="edGoal"></select></div>
       <div id="edFromW"><label class="l" for="edFrom" id="edFromL">จ่ายจาก</label><select class="f" id="edFrom"></select></div>
       <div id="edToW"><label class="l" for="edTo" id="edToL">ไปกระเป๋า</label><select class="f" id="edTo"></select></div>
@@ -505,9 +510,9 @@ details.dl[open] summary .top span:first-child::after{content:' ▴'}
 const KEY = 'paynote.v1', OLD_KEY = 'expenseTracker.v5';
 const SCHEMA = 1;
 const KINDS = ['wallets', 'categories', 'goals'];
-const FIELDS = {wallets:['name','opening','order','status'], categories:['parent','name','order','status'], goals:['name','target','due','status','order']};
+const FIELDS = {wallets:['name','opening','order','status'], categories:['parent','name','order','status','kind'], goals:['name','target','due','status','order']};
 const IN_TYPES = [['expense','จ่าย'],['transfer','ย้ายเงิน'],['income','รับเงิน'],['goal_pay','จ่ายจากกระปุก']];
-const TYPE_NAME = {expense:'จ่าย', income:'รับเงิน', transfer:'ย้ายเงิน', goal_pay:'จ่ายจากกระปุก', goal_in:'ใส่กระปุก', goal_out:'ถอนกระปุก', adjust:'ปรับยอด'};
+const TYPE_NAME = {expense:'จ่าย', income:'รับเงิน', transfer:'ย้ายเงิน', goal_pay:'จ่ายจากกระปุก', goal_in:'ใส่กระปุก', goal_out:'ถอนกระปุก', adjust:'ปรับยอด', refund:'เงินคืน'};
 const FEE_TYPES = ['expense', 'transfer', 'goal_pay'];
 
 const emptyQ = () => ({wallets:{}, categories:{}, goals:{}, settings:{}});
@@ -542,7 +547,8 @@ const parseAmt = v => { const s = String(v).replace(/[,\s¥]/g,''); return /^\d+
 const parseSigned = v => { const s = String(v).replace(/[,\s¥]/g,''); return /^-?\d+$/.test(s) ? parseInt(s,10) : NaN; };
 const dayMs = 864e5;
 /* money that leaves for spending: an expense or a goal payment in full, a transfer only its fee */
-const spendOf = it => it.type === 'expense' || it.type === 'goal_pay' ? it.amount : it.type === 'transfer' ? (it.fee || 0) : 0;
+/* a refund (money paid back for an expense) counts as negative spending in its category */
+const spendOf = it => it.type === 'expense' || it.type === 'goal_pay' ? it.amount : it.type === 'refund' ? -it.amount : it.type === 'transfer' ? (it.fee || 0) : 0;
 const isMove = it => !spendOf(it);
 
 /* Dates read DD/MM/YYYY everywhere, whatever the phone's own date format */
@@ -622,6 +628,7 @@ function merged(kind){
     if(kind === 'wallets') x.balance += (q.opening || 0) - (x.opening || 0);     // a new opening balance moves the total with it
     FIELDS[kind].forEach(f => x[f] = q[f]);
   });
+  if(kind === 'categories') list.forEach(x => x.kind = x.kind === 'income' ? 'income' : 'expense');
   return list.filter(x => !x.gone).sort((a,b) => (a.order - b.order) || String(a.name).localeCompare(String(b.name)));
 }
 const wallets = () => merged('wallets'), cats = () => merged('categories'), goals = () => merged('goals');
@@ -633,12 +640,12 @@ const gOf = id => goals().find(g => g.id === id);
 const cOf = id => cats().find(c => c.id === id);
 const wName = id => (wOf(id) || {}).name || id || '';
 const gName = id => (gOf(id) || {}).name || id || '';
-const mains = (all) => cats().filter(c => !c.parent && (all || c.status !== 'hidden'));
+const mains = (all, kind = 'expense') => cats().filter(c => !c.parent && c.kind === kind && (all || c.status !== 'hidden'));
 const subsOf = (id, all) => cats().filter(c => c.parent === id && (all || c.status !== 'hidden'));
 const mainOf = id => { const c = cOf(id); return c && c.parent ? c.parent : id; };
 const catLabel = id => { const c = cOf(id); if(!c) return ''; const p = c.parent ? cOf(c.parent) : null; return p ? `${p.name} › ${c.name}` : c.name; };
 /* what can be picked for an expense: sub-categories, and main categories that have none */
-const leafCats = () => mains().flatMap(m => { const s = subsOf(m.id); return s.length ? s : [m]; });
+const leafCats = (kind = 'expense') => mains(false, kind).flatMap(m => { const s = subsOf(m.id); return s.length ? s : [m]; });
 
 /* ---------- cycles: start day 1 = calendar month; otherwise named after the month the cycle ends in ---------- */
 const sd = () => Math.min(28, Math.max(1, Number(settings().cycle_start_day) || 1));
@@ -669,7 +676,8 @@ function effect(t, sign, a){
   const T = (name, v) => { const m = a[name]; m[k] = (m[k] || 0) + sign*v; };
   switch(t.type){
     case 'expense': W(t.from, -amt); C(t.cat, amt); break;
-    case 'income': W(t.to, amt); T('inc', amt); break;
+    case 'income': W(t.to, amt); T('inc', amt); C(t.cat, amt); break;        // an income category holds income
+    case 'refund': W(t.to, amt); C(t.cat, -amt); break;
     case 'transfer': W(t.from, -(amt + fee)); W(t.to, amt); C(settings().transfer_fee_category, fee); break;
     case 'goal_pay': W(t.from, -amt); G(t.goal, -amt); T('gp', amt); break;
     case 'goal_in': G(t.goal, amt); break;
@@ -703,7 +711,8 @@ const vsPrev = (now, prev) => !prev && !now ? '' : !prev ? 'รอบก่อ�
 function itemTitle(it){
   switch(it.type){
     case 'expense': return catLabel(it.cat) || it.label || 'รายจ่าย';
-    case 'income': return `รับเงิน → ${wName(it.to)}`;
+    case 'income': return `รับเงิน${it.cat ? ' ' + catLabel(it.cat) : ''} → ${wName(it.to)}`;
+    case 'refund': return `เงินคืน ${catLabel(it.cat) || it.label || ''} → ${wName(it.to)}`;
     case 'transfer': return `ย้ายเงิน ${wName(it.from)} → ${wName(it.to)}`;
     case 'goal_pay': return it.note || `จ่ายจากกระปุก${gName(it.goal)}`;
     case 'goal_in': return `ใส่กระปุก${gName(it.goal)}`;
@@ -738,7 +747,10 @@ function renderAll(){
 }
 
 /* ================= Input ================= */
-const sx = {type:'expense', main:'', sub:'', from:'', to:'', goal:'', feeOn:false};
+const sx = {type:'expense', inc:'income', main:'', sub:'', from:'', to:'', goal:'', feeOn:false};
+/* which category list the form shows: spending for an expense or a refund, income sources for income */
+const catKind = () => sx.type === 'income' && sx.inc === 'income' ? 'income' : 'expense';
+const isRefund = () => sx.type === 'income' && sx.inc === 'refund';
 let timeManual = false;
 function wOpts(cur, D, skip, blank){
   const list = activeW(); if(cur && !list.some(w => w.id === cur) && wOf(cur)) list.push(wOf(cur));   // an old entry may use a hidden wallet
@@ -752,14 +764,19 @@ const pickedCat = () => { if(!sx.main) return ''; const s = subsOf(sx.main); ret
 function renderInput(){
   const t = sx.type, D = localDelta();
   $('#inType').innerHTML = IN_TYPES.map(([k,n]) => `<button type="button" role="tab" aria-selected="${t===k}" class="${t===k?'on':''}" data-t="${k}">${n}</button>`).join('');
-  if(sx.main && !mains().some(m => m.id === sx.main)){ sx.main = ''; sx.sub = ''; }
-  $('#inMain').innerHTML = '<option value="">เลือกหมวด</option>' + mains().map(m => `<option value="${esc(m.id)}"${sx.main===m.id?' selected':''}>${esc(m.name)}</option>`).join('');
+  const ck = catKind();
+  if(sx.main && !mains(false, ck).some(m => m.id === sx.main)){ sx.main = ''; sx.sub = ''; }
+  $('#inIncMode').hidden = t !== 'income'; $('#inIncHint').hidden = t !== 'income';
+  $$('#inIncMode button').forEach(b => { const on = b.dataset.im === sx.inc; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
+  $('#inIncHint').textContent = isRefund() ? 'เงินที่ได้คืนจากรายจ่าย เช่น เพื่อนคืนค่ากิน · หักออกจากหมวดที่เลือก ไม่นับเป็นรายรับ' : 'เช่น ทุน MEXT เงินเดือน · เลือกประเภทได้ (ไม่บังคับ)';
+  $('#fCatL').textContent = t === 'income' ? (isRefund() ? 'หักจากหมวด' : 'ประเภทรายรับ') : 'หมวด';
+  $('#inMain').innerHTML = `<option value="">${ck === 'income' ? 'ไม่ระบุ' : 'เลือกหมวด'}</option>` + mains(false, ck).map(m => `<option value="${esc(m.id)}"${sx.main===m.id?' selected':''}>${esc(m.name)}</option>`).join('');
   const subs = sx.main ? subsOf(sx.main) : [];
   $('#fSub').hidden = !subs.length;
   $('#inSub').innerHTML = '<option value="">เลือกหมวดย่อย</option>' + subs.map(c => `<option value="${esc(c.id)}"${sx.sub===c.id?' selected':''}>${esc(c.name)}</option>`).join('');
   renderCatInfo(D);
   if(!activeW().some(w => w.id === sx.from)) sx.from = '';
-  if(!activeW().some(w => w.id === sx.to) || sx.to === sx.from) sx.to = '';
+  if(!activeW().some(w => w.id === sx.to) || (t === 'transfer' && sx.to === sx.from)) sx.to = '';   // only a transfer needs two different wallets
   $('#inFrom').innerHTML = wOpts(sx.from, D, '', 'เลือกกระเป๋า');
   $('#inTo').innerHTML = wOpts(sx.to, D, t === 'transfer' ? sx.from : '', 'เลือกกระเป๋า');
   $('#inGoal').innerHTML = gOpts(sx.goal, D, 'เลือกกระปุก');
@@ -770,7 +787,7 @@ function renderInput(){
   });
   $('#fRecent').innerHTML = pairs.map(p => `<button type="button" class="chip${sx.from===p.from && sx.to===p.to ? ' on' : ''}" data-pf="${esc(p.from)}" data-pt="${esc(p.to)}">${esc(wName(p.from))} → ${esc(wName(p.to))}</button>`).join('');
   $('#fRecent').hidden = !pairs.length;
-  $('#fCat').hidden = t !== 'expense';
+  $('#fCat').hidden = !(t === 'expense' || t === 'income');
   $('#fGoal').hidden = t !== 'goal_pay';
   $('#fFrom').hidden = t === 'income';
   $('#fFromL').textContent = t === 'transfer' ? 'จากกระเป๋า' : 'จ่ายจาก';
@@ -794,14 +811,15 @@ function renderCatInfo(D){
   box.hidden = !id; if(!id) return;
   const c = cOf(id), k = curKey(), pk = shiftKey(k, -1);
   const fn = c.parent || !subsOf(c.id, true).length ? catSpend : mainSpend;
-  const used = fn(c, k, D), prev = fn(c, pk, D);
+  const used = fn(c, k, D), prev = fn(c, pk, D), verb = c.kind === 'income' ? 'รับมาแล้ว' : 'ใช้ไป';
   box.innerHTML = `<small>${esc(catLabel(id))}${!pickedCat() ? ' (ทั้งหมวด)' : ''}</small>
-    <div class="big2">รอบนี้ใช้ไป ${yen(used)}</div>
+    <div class="big2">รอบนี้${verb} ${yen(used)}</div>
     <small>รอบก่อนทั้งรอบ ${yen(prev)}${prev ? ' · ตอนนี้' + vsPrev(used, prev) : ''}</small>`;
 }
 function afterCatPick(){
   const id = pickedCat();
-  if(id && db.last[id] && activeW().some(w => w.id === db.last[id])) sx.from = db.last[id];   // the wallet last used for this category
+  // the wallet last used for this category: paid from for spending, received into for income and refunds
+  if(id && db.last[id] && activeW().some(w => w.id === db.last[id])){ if(sx.type === 'income') sx.to = db.last[id]; else sx.from = db.last[id]; }
 }
 $('#inType').onclick = e => {
   const b = e.target.closest('[data-t]'); if(!b) return;
@@ -809,6 +827,7 @@ $('#inType').onclick = e => {
   if(sx.type === 'goal_pay' && !sx.from && wOf(settings().goal_wallet)) sx.from = settings().goal_wallet;
   $('#inErr').textContent = ''; renderInput();
 };
+$('#inIncMode').onclick = e => { const b = e.target.closest('[data-im]'); if(!b) return; sx.inc = b.dataset.im; sx.main = ''; sx.sub = ''; $('#inErr').textContent = ''; renderInput(); };
 $('#inMain').onchange = e => { sx.main = e.target.value; sx.sub = ''; afterCatPick(); renderInput(); if(pickedCat()) focusAmt(); };
 $('#inSub').onchange = e => { sx.sub = e.target.value; afterCatPick(); renderInput(); if(pickedCat()) focusAmt(); };
 const focusAmt = () => { const a = $('#inAmt'); a.scrollIntoView({block:'center', behavior:'smooth'}); a.focus({preventScroll:true}); };
@@ -852,7 +871,10 @@ function draftFromForm(){
     Object.assign(it, {from:sx.from, to:sx.to});
   } else if(t === 'income'){
     if(!sx.to) return {err:'กรุณาเลือกกระเป๋าที่รับเงิน'};
-    Object.assign(it, {to:sx.to});
+    if(isRefund()){
+      const c = pickedCat(); if(!c) return {err: sx.main ? 'กรุณาเลือกหมวดย่อยที่จะหักเงินคืน' : 'กรุณาเลือกหมวดที่จะหักเงินคืน'};
+      Object.assign(it, {type:'refund', cat:c, to:sx.to});
+    } else Object.assign(it, {to:sx.to, cat: pickedCat() || sx.main || ''});
   } else {
     if(!sx.goal) return {err:'กรุณาเลือกกระปุก'};
     if(!sx.from) return {err:'กรุณาเลือกกระเป๋าที่จ่าย'};
@@ -874,16 +896,18 @@ function showReview(it, fromForm, onSaved){
   const rows = [['ประเภท', TYPE_NAME[it.type]], ['ยอด', `<span class="amtv">${yen(main)}</span>`]];
   if(fee) rows.push(['ค่าธรรมเนียม', yen(fee)], [it.type === 'transfer' ? `หักจาก${esc(wName(it.from))}` : 'รวมทั้งหมด', `<b>${yen(main + fee)}</b>`]);
   if(it.type === 'expense') rows.push(['หมวด', esc(catLabel(it.cat))]);
+  if(it.type === 'refund') rows.push(['หักจากหมวด', esc(catLabel(it.cat))]);
+  if(it.type === 'income' && it.cat) rows.push(['ประเภทรายรับ', esc(catLabel(it.cat))]);
   if(it.goal) rows.push(['กระปุก', esc(gName(it.goal))]);
   if(it.from) rows.push([it.type === 'transfer' ? 'จากกระเป๋า' : it.type === 'adjust' ? 'ลดยอด' : 'จ่ายจาก', esc(wName(it.from))]);
-  if(it.to) rows.push([it.type === 'adjust' ? 'เพิ่มยอด' : it.type === 'income' ? 'รับเข้า' : 'ไปกระเป๋า', esc(wName(it.to))]);
+  if(it.to) rows.push([it.type === 'adjust' ? 'เพิ่มยอด' : it.type === 'income' || it.type === 'refund' ? 'รับเข้า' : 'ไปกระเป๋า', esc(wName(it.to))]);
   rows.push(['วันเวลา', esc(fmtDT(it.ts))]);
   if(it.note) rows.push(['หมายเหตุ', esc(it.note)]);
   $('#rvBody').innerHTML = rows.map(([k,v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('');
   const imp = [], k = cycleKeyOf(it.ts);
   const catLine = id => { const c = cOf(id); if(!c) return;
     imp.push([`${catLabel(id)} ${k === curKey() ? 'รอบนี้' : 'รอบ ' + k}`, `${yen(catSpend(c, k, D0))} → ${yen(catSpend(c, k, D1))}`]); };
-  if(it.type === 'expense') catLine(it.cat);
+  if(it.type === 'expense' || it.type === 'refund') catLine(it.cat);
   if(it.type === 'transfer' && fee) catLine(settings().transfer_fee_category);
   [it.from, it.to].filter(Boolean).forEach(id => { const w = wOf(id); if(w) imp.push([w.name, `${yen(wBal(w, D0))} → ${yen(wBal(w, D1))}`]); });
   if(it.goal){ const g = gOf(it.goal); if(g) imp.push([`กระปุก${g.name}`, `${yen(gBal(g, D0))} → ${yen(gBal(g, D1))}${g.target ? ' / ' + yen(g.target) : ''}`]); }
@@ -902,6 +926,7 @@ $('#rvOk').onclick = () => {
   const it = {id:uid(), ...draft, label:itemTitle(draft), sync:'pending', createdAt:now, updatedAt:now};
   db.items.push(it);
   if(it.type === 'expense' && it.cat) db.last[it.cat] = it.from;
+  if((it.type === 'income' || it.type === 'refund') && it.cat) db.last[it.cat] = it.to;
   if(!persist()) return;
   const saved = draft; draft = null; closeM('#mReview');
   if(draftFromForm_){ $('#inAmt').value = ''; $('#inNote').value = ''; $('#inFee').value = ''; sx.feeOn = false; }
@@ -1123,6 +1148,7 @@ function renderDash(){
     </div>
     ${gp ? `<p class="hint">จ่ายจากกระปุกรอบนี้ ${yen(gp)} (แยกจากรายจ่ายตามหมวด)</p>` : ''}
   </div>
+  ${incomeCard(D, k, pk, inc)}
   ${pieCard(D, k, pk)}
   <div class="card"><h2>ยอดเงินแต่ละกระเป๋า</h2>
     ${activeW().map(w => { const v = wBal(w, D); return `<div class="drow"><div class="top"><span>${esc(w.name)} <button class="lnk" data-recon="${esc(w.id)}">ตรวจยอด</button></span><span class="${v < 0 ? 'over-t' : ''}">${yen(v)}</span></div></div>`; }).join('') || '<p class="hint">ยังไม่มีกระเป๋า</p>'}
@@ -1134,6 +1160,15 @@ function renderDash(){
     <div class="bar2"><button class="btn sm" data-go="goal">ดูและจัดการกระปุก</button></div>
   </div>
   <p class="hint">ข้อมูลจากชีต ณ ${t ? esc(fmtDT(toLocalInput(t))) : '-'}${n ? ` รวมรายการที่รอส่ง ${n} รายการ` : ''}</p>`;
+}
+
+/* income this cycle by income type, beside last cycle; income with no type shows as "ไม่ระบุ" */
+function incomeCard(D, k, pk, inc){
+  const rows = mains(true, 'income').map(m => ({n:m.name, u:mainSpend(m, k, D), p:mainSpend(m, pk, D)})).filter(r => r.u || r.p);
+  const typed = rows.reduce((x,r) => x + r.u, 0), typedPrev = rows.reduce((x,r) => x + r.p, 0), prevInc = incomeOf(pk, D);
+  if(inc - typed || prevInc - typedPrev) rows.push({n:'ไม่ระบุ', u:inc - typed, p:prevInc - typedPrev});
+  if(!rows.length) return '';
+  return `<div class="card"><h2>รายรับรอบนี้</h2>${rows.map(r => `<div class="drow"><div class="top"><span>${esc(r.n)}</span><span>${yen(r.u)}</span></div><div class="sub">รอบก่อน ${yen(r.p)}</div></div>`).join('')}</div>`;
 }
 
 /* ---------- donut of a cycle by main category ----------
@@ -1409,7 +1444,7 @@ function renderHist(){
   const vis = visible(), total = vis.reduce((s,i) => s + spendOf(i), 0), nSpend = vis.filter(i => spendOf(i)).length;
   const byCat = {};
   vis.forEach(i => { const v = spendOf(i); if(!v) return;
-    const c = i.type === 'expense' ? i.cat : i.type === 'transfer' ? settings().transfer_fee_category : '';      // a transfer fee counts under its chosen category
+    const c = i.type === 'expense' || i.type === 'refund' ? i.cat : i.type === 'transfer' ? settings().transfer_fee_category : '';      // a transfer fee counts under its chosen category
     const label = c ? (cOf(mainOf(c)) || {}).name || i.label : 'จ่ายจากกระปุก';
     byCat[label] = (byCat[label] || 0) + v; });
   const cs = Object.entries(byCat).sort((a,b) => b[1] - a[1]), max = cs.length ? cs[0][1] : 1;
@@ -1468,24 +1503,33 @@ function openEdit(id){
   const D = localDelta(), t = it.type, fee = it.fee || 0;
   setMoney($('#edAmt'), t === 'transfer' ? it.amount : it.amount - fee); $('#edNote').value = it.note || ''; setDT($('#edTime'), it.ts); $('#edErr').textContent = '';
   $('#edFeeW').hidden = !FEE_TYPES.includes(t); setMoney($('#edFee'), fee || '');
-  $('#edCatW').hidden = t !== 'expense';
-  const leaves = leafCats(); if(it.cat && !leaves.some(c => c.id === it.cat) && cOf(it.cat)) leaves.push(cOf(it.cat));
-  $('#edCat').innerHTML = leaves.map(c => `<option value="${esc(c.id)}"${c.id===it.cat?' selected':''}>${esc(catLabel(c.id))}</option>`).join('');
+  $('#edCatW').hidden = !(t === 'expense' || t === 'refund' || t === 'income');
+  $('#edModeW').hidden = !(t === 'income' || t === 'refund');        // money received can be switched between income and a refund
+  $('#edMode').value = t === 'refund' ? 'refund' : 'income';
+  fillEdCat(t, it.cat);
   $('#edGoalW').hidden = !/^goal_/.test(t);
   $('#edGoal').innerHTML = gOpts(it.goal, D, 'เลือกกระปุก');
   $('#edFromW').hidden = !(t === 'expense' || t === 'transfer' || t === 'goal_pay');
   $('#edFromL').textContent = t === 'transfer' ? 'จากกระเป๋า' : 'จ่ายจาก';
   $('#edFrom').innerHTML = wOpts(it.from, D, '', 'เลือกกระเป๋า');
-  $('#edToW').hidden = !(t === 'transfer' || t === 'income');
-  $('#edToL').textContent = t === 'income' ? 'รับเข้ากระเป๋า' : 'ไปกระเป๋า';
+  $('#edToW').hidden = !(t === 'transfer' || t === 'income' || t === 'refund');
+  $('#edToL').textContent = t === 'income' || t === 'refund' ? 'รับเข้ากระเป๋า' : 'ไปกระเป๋า';
   $('#edTo').innerHTML = wOpts(it.to, D, '', 'เลือกกระเป๋า');
   openM('#mEdit');
 }
+function fillEdCat(t, cur){
+  const leaves = t === 'income' ? cats().filter(c => c.kind === 'income' && c.status !== 'hidden') : leafCats();
+  if(cur && !leaves.some(c => c.id === cur) && cOf(cur) && (cOf(cur).kind === 'income') === (t === 'income')) leaves.push(cOf(cur));
+  $('#edCatL').textContent = t === 'income' ? 'ประเภทรายรับ' : t === 'refund' ? 'หักจากหมวด' : 'หมวด';
+  $('#edCat').innerHTML = (t === 'income' ? '<option value="">ไม่ระบุ</option>' : t === 'refund' ? '<option value="">เลือกหมวด</option>' : '') +
+    leaves.map(c => `<option value="${esc(c.id)}"${c.id===cur?' selected':''}>${esc(catLabel(c.id))}</option>`).join('');
+}
+$('#edMode').onchange = e => fillEdCat(e.target.value, $('#edCat').value);
 $('#edCancel').onclick = () => closeM('#mEdit');
 $('#fEd').onsubmit = e => {
   e.preventDefault();
   const it = db.items.find(i => i.id === editId); if(!it) return;
-  const t = it.type, base = parseAmt($('#edAmt').value), ts = getDT($('#edTime'));
+  const t = it.type === 'income' || it.type === 'refund' ? $('#edMode').value : it.type, base = parseAmt($('#edAmt').value), ts = getDT($('#edTime'));
   const feeRaw = $('#edFee').value.trim(), fee = !FEE_TYPES.includes(t) || feeRaw === '' ? 0 : parseAmt(feeRaw);
   const from = $('#edFrom').value, to = $('#edTo').value, goal = $('#edGoal').value, cat = $('#edCat').value;
   const err = !(base > 0) ? 'จำนวนเงินไม่ถูกต้อง' : !(fee >= 0) ? 'ค่าธรรมเนียมต้องเป็นตัวเลขจำนวนเต็ม หรือเว้นว่าง'
@@ -1493,14 +1537,15 @@ $('#fEd').onsubmit = e => {
     : t === 'expense' && (!cat || !from) ? 'กรุณาเลือกหมวดและกระเป๋า'
     : t === 'transfer' && (!from || !to || from === to) ? 'เลือกกระเป๋าต้นทางและปลายทางที่ต่างกัน'
     : t === 'transfer' && fee && !cOf(settings().transfer_fee_category) ? 'ตั้งหมวดสำหรับค่าธรรมเนียมตอนย้ายเงินในแท็บตั้งค่าก่อน'
-    : t === 'income' && !to ? 'กรุณาเลือกกระเป๋าที่รับเงิน'
+    : (t === 'income' || t === 'refund') && !to ? 'กรุณาเลือกกระเป๋าที่รับเงิน'
+    : t === 'refund' && !cat ? 'กรุณาเลือกหมวดที่จะหักเงินคืน'
     : t === 'goal_pay' && (!from || !goal) ? 'กรุณาเลือกกระเป๋าและกระปุก'
     : /^goal_(in|out)$/.test(t) && !goal ? 'กรุณาเลือกกระปุก' : '';
   $('#edErr').textContent = err; if(err) return;
   Object.assign(it, {amount: t === 'transfer' ? base : base + fee, fee, ts, note:$('#edNote').value.trim(), updatedAt:new Date().toISOString()});
   if(t === 'expense') Object.assign(it, {cat, from});
   if(t === 'transfer') Object.assign(it, {from, to});
-  if(t === 'income') Object.assign(it, {to});
+  if(t === 'income' || t === 'refund') Object.assign(it, {type:t, to, cat});
   if(t === 'goal_pay') Object.assign(it, {from, goal});
   if(/^goal_(in|out)$/.test(t)) Object.assign(it, {goal});
   it.label = itemTitle(it); it.sync = 'pending'; delete it.syncError;
@@ -1532,6 +1577,8 @@ function renderSetBody(){
   const catRow = (c, i, n, sub) => `<li class="${sub ? 'sub' : ''}"><span class="nm">${esc(c.name)} ${tag(c)}</span><span class="acts">${updown('categories', c, i, n)}
       <button class="icon" data-ced="${esc(c.id)}" aria-label="แก้ไข">✏️</button>${sub ? '' : `<button class="icon" data-cadd="${esc(c.id)}" aria-label="เพิ่มหมวดย่อย">＋</button>`}</span></li>`;
   const visM = ms.filter(m => m.status !== 'hidden'), hidC = cats().filter(c => c.status === 'hidden');
+  const incM = mains(false, 'income');
+  const catList = list => list.map((m,i) => { const subs = subsOf(m.id); return catRow(m, i, list.length, false) + subs.map((c,j) => catRow(c, j, subs.length, true)).join(''); }).join('');
   const empty = !ws.length && !cats().length;
   el.innerHTML = `
     ${empty ? `<div class="card"><p>ชีตยังว่างอยู่ เริ่มด้วยชุดตั้งต้น (กระเป๋า 5 ใบ หมวดและหมวดย่อยที่ใช้บ่อย) แล้วแก้ทีหลังได้ หรือจะเพิ่มเองทีละอันก็ได้</p><button class="btn pri" id="starter">ใช้ชุดตั้งต้น</button></div>` : ''}
@@ -1553,14 +1600,19 @@ function renderSetBody(){
     <label class="l" for="setGoalW">กระปุกใช้เงินจากกระเป๋า</label>
     <select class="f" id="setGoalW"><option value="">เลือกกระเป๋า</option>${vis.map(w => `<option value="${esc(w.id)}"${st.goal_wallet === w.id ? ' selected' : ''}>${esc(w.name)}</option>`).join('')}</select>
 
-    <hr><h2>หมวด</h2>
-    <ul class="sl">${visM.map((m,i) => { const subs = subsOf(m.id); return catRow(m, i, visM.length, false) + subs.map((c,j) => catRow(c, j, subs.length, true)).join(''); }).join('') || '<li><span class="hint">ยังไม่มีหมวด</span></li>'}</ul>
+    <hr><h2>หมวดรายจ่าย</h2>
+    <ul class="sl">${catList(visM) || '<li><span class="hint">ยังไม่มีหมวด</span></li>'}</ul>
     <button class="btn sm" id="cAdd">＋ เพิ่มหมวดหลัก</button>
     ${hidC.length ? `<details class="dl"><summary><div class="drow"><div class="top"><span>หมวดที่ซ่อนไว้ (${hidC.length})</span><span></span></div></div></summary>
       <ul class="sl">${hidC.map(c => `<li><span class="nm">${esc(catLabel(c.id))}</span><span class="acts"><button class="btn sm" data-cshow="${esc(c.id)}">แสดงอีกครั้ง</button></span></li>`).join('')}</ul></details>` : ''}
     <label class="l" for="setFeeC">ค่าธรรมเนียมตอนย้ายเงิน นับเข้าหมวด</label>
     <select class="f" id="setFeeC"><option value="">ยังไม่ได้เลือก</option>${leafCats().concat(visM.filter(m => subsOf(m.id).length)).map(c => `<option value="${esc(c.id)}"${st.transfer_fee_category === c.id ? ' selected' : ''}>${esc(catLabel(c.id))}</option>`).join('')}</select>
-    <p class="hint">เช่น ค่ากด ATM ตอนกดเงินสด · ค่าธรรมเนียมของรายจ่ายทั่วไปนับรวมในหมวดของรายการนั้นเอง</p>`;
+    <p class="hint">เช่น ค่ากด ATM ตอนกดเงินสด · ค่าธรรมเนียมของรายจ่ายทั่วไปนับรวมในหมวดของรายการนั้นเอง</p>
+
+    <hr><h2>ประเภทรายรับ</h2>
+    <ul class="sl">${catList(incM) || '<li><span class="hint">ยังไม่มีประเภทรายรับ</span></li>'}</ul>
+    <div class="bar2"><button class="btn sm" id="cAddInc">＋ เพิ่มประเภทรายรับ</button>${incM.length ? '' : '<button class="btn sm" id="incStarter">ใช้ชุดตั้งต้น (ทุน MEXT · เงินเบิกคืน · รายได้อื่น)</button>'}</div>
+    <p class="hint">เงินที่เพื่อนคืนค่ากินไม่ใช่รายรับ ให้บันทึกเป็น "รับเงิน → เงินคืน (หักรายจ่าย)" แล้วเลือกหมวดที่จะหัก</p>`;
   moneyBox($('#calcInc')); renderCalc();
 }
 const setQ = (key, v) => { const base = cfg() ? cfg().settings[key] : undefined; if(String(base) === String(v)) delete db.q.settings[key]; else db.q.settings[key] = v; persist(); renderAll(); };
@@ -1573,7 +1625,9 @@ $('#setBody').addEventListener('click', e => {
   const b = e.target.closest('button'); if(!b) return;
   if(b.id === 'starter') return starter();
   if(b.id === 'wAdd') return openWallet();
-  if(b.id === 'cAdd') return openCat(null, '');
+  if(b.id === 'cAdd') return openCat(null, '', 'expense');
+  if(b.id === 'cAddInc') return openCat(null, '', 'income');
+  if(b.id === 'incStarter'){ incomeStarter(); persist(); renderAll(); toast('เพิ่มประเภทรายรับแล้ว · จะเพิ่มในชีตเมื่อกดส่ง'); return; }
   if(b.dataset.wed) return openWallet(b.dataset.wed);
   if(b.dataset.ced) return openCat(b.dataset.ced);
   if(b.dataset.cadd) return openCat(null, b.dataset.cadd);
@@ -1581,7 +1635,7 @@ $('#setBody').addEventListener('click', e => {
   if(b.dataset.cshow){ const c = cOf(b.dataset.cshow); queue('categories', {...pickF('categories', c), status:'active'}); if(c.parent){ const p = cOf(c.parent); if(p.status === 'hidden') queue('categories', {...pickF('categories', p), status:'active'}); } persist(); renderAll(); return; }
   if(b.dataset.mv){
     const [kind, id, dir] = b.dataset.mv.split('|'), x = merged(kind).find(i => i.id === id);
-    const sib = kind === 'wallets' ? activeW() : (x.parent ? subsOf(x.parent) : mains());
+    const sib = kind === 'wallets' ? activeW() : (x.parent ? subsOf(x.parent) : mains(false, x.kind));
     const i = sib.findIndex(s => s.id === id), j = i + Number(dir); if(j < 0 || j >= sib.length) return;
     sib.forEach((s, n) => s.order = n + 1);                 // renumber, then swap the two
     [sib[i].order, sib[j].order] = [sib[j].order, sib[i].order];
@@ -1589,7 +1643,7 @@ $('#setBody').addEventListener('click', e => {
     persist(); renderAll();
   }
 });
-const pickF = (kind, x) => Object.assign({id:x.id}, Object.fromEntries(FIELDS[kind].map(f => [f, x[f] ?? (f === 'parent' ? '' : f === 'opening' ? 0 : '')])));
+const pickF = (kind, x) => Object.assign({id:x.id}, Object.fromEntries(FIELDS[kind].map(f => [f, x[f] ?? (f === 'parent' ? '' : f === 'opening' ? 0 : f === 'kind' ? 'expense' : '')])));
 
 let walletEdit = null;
 function openWallet(id){
@@ -1619,10 +1673,11 @@ $('#waDel').onclick = () => {
     queueDelete('wallets', w); persist(); closeM('#mWallet'); renderAll();
   }, used ? 'ซ่อน' : 'ลบ');
 };
-let catEdit = null, catParent = '';
-function openCat(id, parent){
+let catEdit = null, catParent = '', catNewKind = 'expense';
+function openCat(id, parent, kind){
   const c = id ? cOf(id) : null; catEdit = c ? c.id : null; catParent = c ? c.parent || '' : parent || '';
-  $('#caT').textContent = c ? 'แก้ไขหมวด' : catParent ? 'เพิ่มหมวดย่อย' : 'เพิ่มหมวดหลัก';
+  catNewKind = c ? c.kind : catParent ? (cOf(catParent) || {}).kind || 'expense' : kind || 'expense';     // a sub-category takes its parent's kind
+  $('#caT').textContent = c ? 'แก้ไขหมวด' : catParent ? 'เพิ่มหมวดย่อย' : catNewKind === 'income' ? 'เพิ่มประเภทรายรับ' : 'เพิ่มหมวดหลัก';
   $('#caParent').textContent = catParent ? `อยู่ใต้หมวด ${(cOf(catParent) || {}).name || ''}` : 'หมวดหลัก';
   $('#caName').value = c ? c.name : ''; $('#caErr').textContent = ''; $('#caEndW').hidden = !c;
   if(c) $('#caDel').textContent = c.used || usedLocal('categories', c.id) ? 'ซ่อนหมวดนี้' : 'ลบหมวดนี้';
@@ -1632,11 +1687,11 @@ $('#caCancel').onclick = () => closeM('#mCat');
 $('#fCatEd').onsubmit = e => {
   e.preventDefault();
   const name = $('#caName').value.trim();
-  const sib = catParent ? subsOf(catParent, true) : mains(true);
+  const sib = catParent ? subsOf(catParent, true) : mains(true, catNewKind);
   const err = !name ? 'กรุณาตั้งชื่อหมวด' : sib.some(c => c.name === name && c.id !== catEdit) ? 'มีหมวดชื่อนี้อยู่แล้ว' : '';
   $('#caErr').textContent = err; if(err) return;
-  if(catEdit){ const c = cOf(catEdit); queue('categories', {id:c.id, parent:c.parent || '', name, order:c.order, status:c.status || 'active'}); }
-  else queue('categories', {id:rid('c'), parent:catParent, name, order:nextOrder(sib), status:'active', isNew:true});
+  if(catEdit){ const c = cOf(catEdit); queue('categories', {id:c.id, parent:c.parent || '', name, order:c.order, status:c.status || 'active', kind:c.kind}); }
+  else queue('categories', {id:rid('c'), parent:catParent, name, order:nextOrder(sib), status:'active', kind:catNewKind, isNew:true});
   persist(); closeM('#mCat'); renderAll(); toast(`บันทึกหมวด${name}แล้ว · จะเปลี่ยนในชีตเมื่อกดส่ง`);
 };
 $('#caDel').onclick = () => {
@@ -1703,10 +1758,14 @@ function starter(){
     ['การเรียน', ['วิจัย/ประชุม', 'Subscription']], ['ส่วนตัว', []], ['อื่นๆ', []]];
   const ids = {};
   W.forEach(([n], i) => { const id = rid('w'); ids[n] = id; queue('wallets', {id, name:n, opening:0, order:i+1, status:'active', isNew:true}); });
-  C.forEach(([n, subs], i) => { const id = rid('c'); ids[n] = id; queue('categories', {id, parent:'', name:n, order:i+1, status:'active', isNew:true});
-    subs.forEach((s, j) => queue('categories', {id:rid('c'), parent:id, name:s, order:j+1, status:'active', isNew:true})); });
+  C.forEach(([n, subs], i) => { const id = rid('c'); ids[n] = id; queue('categories', {id, parent:'', name:n, order:i+1, status:'active', kind:'expense', isNew:true});
+    subs.forEach((s, j) => queue('categories', {id:rid('c'), parent:id, name:s, order:j+1, status:'active', kind:'expense', isNew:true})); });
+  incomeStarter();
   db.q.settings.goal_wallet = ids['ゆうちょ']; db.q.settings.transfer_fee_category = ids['อื่นๆ'];
   persist(); renderAll(); toast('เพิ่มชุดตั้งต้นแล้ว · กดส่งขึ้นชีต แล้วเริ่มบันทึกรับเงินก้อนแรกได้เลย');
+}
+function incomeStarter(){
+  ['ทุน MEXT', 'เงินเบิกคืน', 'รายได้อื่น'].forEach((n, i) => queue('categories', {id:rid('c'), parent:'', name:n, order:i+1, status:'active', kind:'income', isNew:true}));
 }
 async function checkPersist(){
   const el = () => $('#stPersist');

@@ -16,6 +16,10 @@
  * category or goal created offline is accepted in the same sync.
  * Every write is idempotent by id, so a repeated sync never duplicates rows.
  *
+ * Income can carry an income category (e.g. the MEXT grant). A refund (money paid back,
+ * e.g. by friends for a shared meal) carries an expense category and is subtracted from that
+ * category's spending, so the category shows what was really spent.
+ *
  * Amounts: an expense or a payment from a goal stores the total paid in `amount`,
  * with the fee part of it in `fee` for reference. A transfer moves `amount`, and its
  * `fee` is paid on top by the source wallet and counted under the category chosen in
@@ -25,18 +29,19 @@
 const SHEETS = {
   Transactions: ['id', 'วันเวลา', 'ประเภท', 'category_id', 'ยอด (¥)', 'ค่าธรรมเนียม (¥)', 'จากกระเป๋า', 'ไปกระเป๋า', 'goal_id', 'หมายเหตุ', 'ที่มา', 'บันทึกเมื่อ'],
   Wallets: ['wallet_id', 'ชื่อ', 'ยอดยกมา (¥)', 'ลำดับ', 'สถานะ'],
-  Categories: ['category_id', 'หมวดหลัก (parent_id)', 'ชื่อ', 'ลำดับ', 'สถานะ'],
+  Categories: ['category_id', 'หมวดหลัก (parent_id)', 'ชื่อ', 'ลำดับ', 'สถานะ', 'ประเภท (expense/income)'],
   Goals: ['goal_id', 'ชื่อ', 'เป้าหมาย (¥)', 'วันที่เป้าหมาย', 'สถานะ', 'ลำดับ', 'สร้างเมื่อ'],
   Settings: ['key', 'value', 'คำอธิบาย']
 };
 const TX_COLS = 12;            // A..L are data; M.. are formula columns, never written here
-const TYPES = ['expense', 'income', 'transfer', 'goal_pay', 'goal_in', 'goal_out', 'adjust'];
+const TYPES = ['expense', 'income', 'refund', 'transfer', 'goal_pay', 'goal_in', 'goal_out', 'adjust'];
 const SETTING_KEYS = {
   cycle_start_day: 'วันเริ่มรอบ 1–28 (1 = นับตามเดือนปฏิทิน) · รอบตั้งชื่อตามเดือนที่รอบสิ้นสุด',
   goal_wallet: 'กระเป๋าที่เก็บเงินของกระปุก (wallet_id)',
   transfer_fee_category: 'หมวดที่นับค่าธรรมเนียมตอนย้ายเงิน (category_id)'
 };
 const MAX_AMOUNT = 10000000;
+const STATUS_COL = { Wallets: 4, Categories: 4, Goals: 4 };   // 0-based column of each tab's status
 const ID_RE = /^[A-Za-z0-9_-]{2,64}$/;
 
 function setupToken() {
@@ -237,7 +242,7 @@ function writeEntities_(ss, name, items, validate, toRow, used, hideStatus, res,
     const row = t.at[it.id];
     if (it.delete) {
       if (row && used[it.id]) {
-        const r = t.v[row - 2].slice(); r[n === 7 ? 4 : n - 1] = hideStatus;     // status column
+        const r = t.v[row - 2].slice(); r[STATUS_COL[name]] = hideStatus;
         sh.getRange(row, 1, 1, n).setValues([r]);
       } else if (row) toDelete.push(row);
       res.saved[kind].push(it.id);
@@ -277,9 +282,10 @@ function validateCategory_(c) {
   if (c.parent === c.id) return 'bad_parent';
   if (!Number.isInteger(c.order)) return 'bad_order';
   if (['active', 'hidden'].indexOf(c.status) < 0) return 'bad_status';
+  if (c.kind && ['expense', 'income'].indexOf(c.kind) < 0) return 'bad_kind';
   return '';
 }
-function rowCategory_(c) { return [c.id, c.parent || '', safe_(c.name), c.order, c.status]; }
+function rowCategory_(c) { return [c.id, c.parent || '', safe_(c.name), c.order, c.status, c.kind === 'income' ? 'income' : 'expense']; }
 
 function validateGoal_(g) {
   if (!okName_(g.name)) return 'bad_name';
@@ -312,15 +318,25 @@ function validateTx_(t, ref) {
   if (!isInt_(fee, 0)) return 'bad_fee';
   if (!parseTs_(t.ts, ref.tz)) return 'bad_ts';
   const w = function (x) { return x && has_(ref.wallets, x); };
+  const kindOf = function (id) {
+    const r = ref.categories.filter(function (c) { return String(c[0]) === String(id); })[0];
+    return r ? (r[5] === 'income' ? 'income' : 'expense') : '';
+  };
   const g = function (x) { return x && has_(ref.goals, x); };
   switch (t.type) {
     case 'expense':
-      if (!t.category || !has_(ref.categories, t.category)) return 'bad_category';
+      if (!t.category || kindOf(t.category) !== 'expense') return 'bad_category';
       if (!w(t.from)) return 'bad_from';
       if (fee >= t.amount) return 'bad_fee';
       break;
     case 'income':
       if (!w(t.to)) return 'bad_to';
+      if (t.category && kindOf(t.category) !== 'income') return 'bad_category';
+      if (fee) return 'bad_fee';
+      break;
+    case 'refund':                    // money paid back for an expense: lowers that category's spending
+      if (!w(t.to)) return 'bad_to';
+      if (!t.category || kindOf(t.category) !== 'expense') return 'bad_category';
       if (fee) return 'bad_fee';
       break;
     case 'transfer':
@@ -355,10 +371,10 @@ function safe_(s) {
 }
 
 function toRow_(t, tz) {
-  const cat = t.type === 'expense' ? t.category : '';
+  const cat = ['expense', 'income', 'refund'].indexOf(t.type) >= 0 ? t.category || '' : '';
   const goal = /^goal_/.test(t.type) ? t.goal : '';
   const from = ['expense', 'transfer', 'goal_pay', 'adjust'].indexOf(t.type) >= 0 ? t.from || '' : '';
-  const to = ['income', 'transfer', 'adjust'].indexOf(t.type) >= 0 ? t.to || '' : '';
+  const to = ['income', 'refund', 'transfer', 'adjust'].indexOf(t.type) >= 0 ? t.to || '' : '';
   return [t.id, parseTs_(t.ts, tz), t.type, safe_(cat), t.amount, t.fee || 0,
           safe_(from), safe_(to), safe_(goal), safe_(t.note), 'app', new Date()];
 }
@@ -398,7 +414,8 @@ function buildConfig_(ss, ref) {
   txv.forEach(function (r) {
     const c = cycleOf_(r[1], tz, sd), amt = Number(r[4]) || 0, fee = Number(r[5]) || 0;
     const slot = c === key ? 0 : c === pk ? 1 : -1;
-    if (r[2] === 'expense') add(r[3], c, amt);
+    if (r[2] === 'expense' || r[2] === 'income') add(r[3], c, amt);       // income categories hold income
+    if (r[2] === 'refund') add(r[3], c, -amt);
     if (r[2] === 'transfer' && fee) add(ref.feeCategory, c, fee);
     if (slot >= 0 && r[2] === 'income') totals.income[slot] += amt;
     if (slot >= 0 && r[2] === 'goal_pay') totals.goalPay[slot] += amt;
@@ -420,7 +437,8 @@ function buildConfig_(ss, ref) {
   const categories = ref.categories.map(function (r) {
     const id = String(r[0]), s = spend[id] || [0, 0];
     return { id: id, parent: String(r[1] || ''), name: String(r[2]), order: Number(r[3]) || 0,
-             status: r[4] === 'hidden' ? 'hidden' : 'active', cur: s[0], prev: s[1], used: !!used.categories[id] };
+             status: r[4] === 'hidden' ? 'hidden' : 'active', kind: r[5] === 'income' ? 'income' : 'expense',
+             cur: s[0], prev: s[1], used: !!used.categories[id] };
   });
 
   const goals = ref.goals.map(function (r) {
