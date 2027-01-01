@@ -2,12 +2,16 @@
 <html lang="th">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#0b5d63">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" id="metaTheme" content="#0b5d63">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <title>PayNote</title>
 <meta name="application-name" content="PayNote">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -24,9 +28,9 @@
   --font:"IBM Plex Sans Thai",system-ui,sans-serif}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-html,body{height:100%}
+html,body{height:100%;overscroll-behavior-y:contain;-webkit-tap-highlight-color:transparent}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--font);overflow-x:clip}
-button,input,textarea,select{font:inherit;color:inherit}
+button,input,textarea,select{font:inherit;color:inherit;touch-action:manipulation}
 button{cursor:pointer}
 :focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 /* dashboard: goal-wallet split */
@@ -123,9 +127,9 @@ select.f:disabled{opacity:.55}
 .btn.warn{color:var(--warn)}
 .btn.sm{min-height:44px;font-size:14px;padding:6px 12px}
 .btn:disabled{opacity:.45}
-.save{position:fixed;left:0;right:0;bottom:64px;padding:10px 16px 22px;background:linear-gradient(transparent,var(--bg) 26%);z-index:4}
+.save{position:fixed;left:0;right:0;bottom:calc(64px + env(safe-area-inset-bottom));padding:10px 16px 22px;background:linear-gradient(transparent,var(--bg) 26%);z-index:4}
 .save .btn{display:block;width:100%;max-width:528px;margin:0 auto;font-size:18px;min-height:56px}
-nav.tabs{position:fixed;left:0;right:0;bottom:0;height:64px;display:grid;grid-template-columns:repeat(5,1fr);background:var(--bg);border-top:1px solid var(--rule);z-index:5;overflow:visible}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;height:calc(64px + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);display:grid;grid-template-columns:repeat(5,1fr);background:var(--bg);border-top:1px solid var(--rule);z-index:5;overflow:visible}
 nav.tabs button{border:0;background:none;font-size:11.5px;color:var(--sub);font-weight:500;padding:4px 2px;line-height:1.15;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
 nav.tabs button .ti{font-size:18px;line-height:1}
 nav.tabs button.on{color:var(--acc);font-weight:700;box-shadow:inset 0 3px 0 var(--acc)}
@@ -193,7 +197,7 @@ ul.list li.dayh{background:var(--card);border-bottom:1px solid var(--rule);paddi
 .icon:disabled{opacity:.25}
 .empty{color:var(--sub);text-align:center;padding:28px 0}
 .bar2{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
-.toast{position:fixed;left:50%;bottom:156px;transform:translateX(-50%) translateY(20px);background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:12px;font-size:15px;opacity:0;pointer-events:none;transition:.2s;display:flex;gap:14px;align-items:center;max-width:92vw;width:max-content;z-index:40}
+.toast{position:fixed;left:50%;bottom:calc(156px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:12px;font-size:15px;opacity:0;pointer-events:none;transition:.2s;display:flex;gap:14px;align-items:center;max-width:92vw;width:max-content;z-index:40}
 .toast.on{opacity:1;transform:translateX(-50%);pointer-events:auto}
 .toast button{white-space:nowrap;border:0;background:none;color:var(--bg);font-weight:700;text-decoration:underline;min-height:36px}
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-end;justify-content:center;z-index:30}
@@ -269,6 +273,15 @@ details.dl[open] summary .top span:first-child::after{content:' ▴'}
 .sl .icon{width:36px;height:36px;font-size:15px}
 .warnbox{background:color-mix(in srgb,var(--amber) 14%,var(--bg));border:1.5px solid var(--amber);border-radius:12px;padding:10px 12px;margin:12px 0;font-size:14px}
 .warnbox b{font-variant-numeric:tabular-nums}
+.tog{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--card);border:1px solid var(--rule);border-radius:12px;padding:12px 14px;margin:12px 0;cursor:pointer}
+.tog span{flex:1;min-width:0}
+.tog b{display:block;font-size:15px}
+.tog small{display:block;color:var(--sub);font-size:12px;margin-top:2px;line-height:1.35}
+.tog input{appearance:none;flex:none;width:48px;height:28px;border-radius:999px;background:var(--rule);position:relative;cursor:pointer;transition:background .15s}
+.tog input::after{content:'';position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .15s}
+.tog input:checked{background:var(--acc)}
+.tog input:checked::after{transform:translateX(20px)}
+@media (prefers-reduced-motion:reduce){.tog input,.tog input::after{transition:none}}
 .impact .warnline{color:var(--amber);font-weight:600}
 /* split calculator */
 .calc{background:var(--card);border-radius:14px;padding:14px;margin-top:10px}
@@ -311,6 +324,14 @@ body.calc-open .modal.on .sheet{padding-bottom:calc(370px + env(safe-area-inset-
 </head>
 <body>
 <main>
+  <div class="warnbox" id="crashBar" hidden role="alert">
+    <div>⚠️ เกิดข้อผิดพลาดชั่วคราว (<span id="crashMsg"></span>)</div>
+    <div class="bar2" style="margin-bottom:0">
+      <button type="button" class="btn sm pri" id="crashReload">รีโหลดแอป</button>
+      <button type="button" class="btn sm" id="crashDl">ดาวน์โหลดสำรอง</button>
+      <button type="button" class="btn sm" id="crashHide">ปิด</button>
+    </div>
+  </div>
   <button type="button" class="sync" id="syncBar" hidden></button>
 
   <!-- ============ INPUT ============ -->
@@ -400,6 +421,10 @@ body.calc-open .modal.on .sheet{padding-bottom:calc(370px + env(safe-area-inset-
       <button class="btn pri" id="shConnect">บันทึกและเชื่อมต่อ</button>
       <button class="btn" id="shPull">รีเฟรชข้อมูลจากชีต</button>
     </div>
+    <label class="tog" for="setAutoSync">
+      <span><b>ส่งขึ้นชีตอัตโนมัติหลังบันทึก</b><small>เมื่อออนไลน์ จะส่งรายการที่บันทึก/แก้ไข/ลบขึ้น Google Sheet อัตโนมัติ (ถ้าออฟไลน์จะเก็บไว้ส่งเมื่อมีสัญญาณ)</small></span>
+      <input type="checkbox" id="setAutoSync">
+    </label>
     <div id="setBody"></div>
     <details class="sec" data-sec="backup"><summary>สำรองข้อมูลในเครื่อง</summary>
     <div class="sum" id="stInfo"></div>
@@ -629,7 +654,8 @@ body.calc-open .modal.on .sheet{padding-bottom:calc(370px + env(safe-area-inset-
    the queue and confirms. Each entry remembers what the sheet last received (`synced`),
    so totals and balances stay right while edits and deletes are waiting.
    Setup changes (wallets, categories, goals, settings) wait in `q` and go up in the same push. */
-const KEY = 'paynote.v1', OLD_KEY = 'expenseTracker.v5', THEME_KEY = 'paynote.theme';
+const KEY = 'paynote.v1', OLD_KEY = 'expenseTracker.v5', THEME_KEY = 'paynote.theme', AUTOSYNC_KEY = 'paynote.autosync';
+const IDB_NAME = 'paynote-idb', IDB_STORE = 'kv';
 const SCHEMA = 1, MAX_AMOUNT = 10000000;
 const KINDS = ['wallets', 'categories', 'goals'];
 const FIELDS = {wallets:['name','opening','order','status'], categories:['parent','name','order','status','kind'], goals:['name','target','due','status','order']};
@@ -638,13 +664,43 @@ const TYPE_NAME = {expense:'จ่าย', income:'รับเงิน', trans
 const FEE_TYPES = ['expense', 'transfer', 'goal_pay'];
 
 const emptyQ = () => ({wallets:{}, categories:{}, goals:{}, settings:{}});
+let idbOk = false;
+function idbOpen(){
+  return new Promise((res, rej) => {
+    if(!('indexedDB' in window)) return rej(new Error('no_idb'));
+    const req = indexedDB.open(IDB_NAME, 1);
+    req.onupgradeneeded = () => { if(!req.result.objectStoreNames.contains(IDB_STORE)) req.result.createObjectStore(IDB_STORE); };
+    req.onsuccess = () => { idbOk = true; res(req.result); };
+    req.onerror = () => rej(req.error);
+  });
+}
+function idbSave(str){
+  idbOpen().then(conn => new Promise((res, rej) => {
+    const tx = conn.transaction(IDB_STORE, 'readwrite');
+    tx.objectStore(IDB_STORE).put(str, KEY);
+    tx.oncomplete = () => { conn.close(); res(); };
+    tx.onerror = () => { conn.close(); rej(tx.error); };
+  })).catch(() => {});
+}
+function idbLoad(){
+  return idbOpen().then(conn => new Promise((res, rej) => {
+    const tx = conn.transaction(IDB_STORE, 'readonly');
+    const r = tx.objectStore(IDB_STORE).get(KEY);
+    r.onsuccess = () => { conn.close(); res(r.result || null); };
+    r.onerror = () => { conn.close(); rej(r.error); };
+  })).catch(() => null);
+}
+function parseDb(raw){
+  try{ const d = JSON.parse(raw); if(d && Array.isArray(d.items)){ d.q = Object.assign(emptyQ(), d.q || {}); d.last = d.last || {}; d.plan = d.plan || null; return d; } }catch(e){}
+  return null;
+}
+const hadLocalData = !!localStorage.getItem(KEY);
 let db = load();
 function load(){
-  try{ const d = JSON.parse(localStorage.getItem(KEY)); if(d && Array.isArray(d.items)){ d.q = Object.assign(emptyQ(), d.q || {}); d.last = d.last || {}; d.plan = d.plan || null; return d; } }catch(e){}
-  return {schemaVersion:SCHEMA, items:[], sheet:null, q:emptyQ(), last:{}, plan:null};
+  return parseDb(localStorage.getItem(KEY)) || {schemaVersion:SCHEMA, items:[], sheet:null, q:emptyQ(), last:{}, plan:null};
 }
 function persist(){
-  try{ localStorage.setItem(KEY, JSON.stringify(db)); return true; }
+  try{ const raw = JSON.stringify(db); localStorage.setItem(KEY, raw); idbSave(raw); return true; }
   catch(e){ toast('⚠️ บันทึกลงเครื่องไม่สำเร็จ: ' + e.message); return false; }
 }
 const rid = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
@@ -773,6 +829,7 @@ function openCalc(inp){
   $('#cpLbl').textContent = lbl.trim();
   $('#calcPad').hidden = false;
   document.body.classList.add('calc-open');
+  ensureBackSentinel();
   renderCalcPad();
   setTimeout(() => { if(calcTarget === inp) inp.scrollIntoView({block:'center', behavior:'smooth'}); }, 40);
 }
@@ -789,6 +846,7 @@ function closeCalc(commit){
   $('#calcPad').hidden = true;
   document.body.classList.remove('calc-open');
   if(prev && document.activeElement === prev) prev.blur();
+  scheduleBackRelease();
 }
 function calcPress(k){
   if(!calcTarget || !calcTarget.isConnected){ closeCalc(false); return; }
@@ -884,13 +942,47 @@ function toast(msg, actLabel, act){
   clearTimeout(toastTimer); toastTimer = setTimeout(hideToast, actLabel ? 5000 : 2600);
 }
 function hideToast(){ $('#toast').classList.remove('on'); }
+/* Android Back-gesture support: close calculator or top modal before leaving the app */
+let hasBackSentinel = false, ignorePop = false, backRelTimer = null;
+function topModal(){ const ms = $$('.modal.on'); return ms.length ? ms[ms.length - 1] : null; }
+function ensureBackSentinel(){
+  clearTimeout(backRelTimer);
+  if(hasBackSentinel) return;
+  try{ history.pushState({pnOverlay:1}, ''); hasBackSentinel = true; }catch(e){}
+}
+function scheduleBackRelease(){
+  clearTimeout(backRelTimer);
+  if(!hasBackSentinel) return;
+  backRelTimer = setTimeout(() => {
+    if(!hasBackSentinel || calcTarget || topModal()) return;
+    hasBackSentinel = false; ignorePop = true;
+    try{ history.back(); }catch(e){ ignorePop = false; }
+    setTimeout(() => { ignorePop = false; }, 200);
+  }, 80);
+}
+window.addEventListener('popstate', () => {
+  if(ignorePop){ ignorePop = false; return; }
+  hasBackSentinel = false;
+  if(calcTarget){
+    closeCalc(true);
+    if(topModal()) ensureBackSentinel();
+    return;
+  }
+  const m = topModal();
+  if(m){
+    m.classList.remove('on');
+    if(topModal()) ensureBackSentinel();
+  }
+});
 function ask(title, body, onYes, yesLabel){
   $('#cfT').textContent = title; $('#cfB').textContent = body; $('#cfYes').textContent = yesLabel || 'ยืนยัน'; $('#mConfirm').classList.add('on');
-  $('#cfYes').onclick = () => { $('#mConfirm').classList.remove('on'); onYes(); };
-  $('#cfNo').onclick = () => $('#mConfirm').classList.remove('on');
+  ensureBackSentinel();
+  $('#cfYes').onclick = () => { $('#mConfirm').classList.remove('on'); scheduleBackRelease(); onYes(); };
+  $('#cfNo').onclick = () => { $('#mConfirm').classList.remove('on'); scheduleBackRelease(); };
 }
-const openM = id => { closeCalc(true); $(id).classList.add('on'); }, closeM = id => { closeCalc(true); $(id).classList.remove('on'); };
-$$('.modal').forEach(m => m.addEventListener('click', e => { if(e.target === m && m.id !== 'mConfirm'){ closeCalc(true); m.classList.remove('on'); } }));
+const openM = id => { closeCalc(true); $(id).classList.add('on'); ensureBackSentinel(); };
+const closeM = id => { closeCalc(true); $(id).classList.remove('on'); scheduleBackRelease(); };
+$$('.modal').forEach(m => m.addEventListener('click', e => { if(e.target === m && m.id !== 'mConfirm'){ closeCalc(true); m.classList.remove('on'); scheduleBackRelease(); } }));
 
 /* ================= Sheet data, with waiting changes laid over the top ================= */
 const cfg = () => (db.sheet && db.sheet.config) || null;
@@ -1255,7 +1347,12 @@ $('#rvOk').onclick = () => {
   if(draftFromForm_){ setMoney($('#inAmt'), ''); $('#inNote').value = ''; $('#inFee').value = ''; sx.feeOn = false; }
   if(afterSave){ afterSave(it); afterSave = null; }
   renderAll();
-  toast(`บันทึกในเครื่องแล้ว: ${itemTitle(saved)} ${yen(saved.amount)} · รอส่ง ${queueSize()} รายการ`);
+  if(autoSyncOn() && sheetOn() && navigator.onLine){
+    toast(`บันทึกแล้ว: ${itemTitle(saved)} ${yen(saved.amount)} · กำลังส่งขึ้นชีต…`);
+    scheduleAutoSync(800);
+  } else {
+    toast(`บันทึกในเครื่องแล้ว: ${itemTitle(saved)} ${yen(saved.amount)} · รอส่ง ${queueSize()} รายการ`);
+  }
 };
 
 /* ================= Sheet sync (only when the user asks) ================= */
@@ -1369,7 +1466,19 @@ $('#puOk').onclick = async () => {
   closeM('#mPush');
   toast(r.rejected ? `ส่งแล้ว ${r.sent + r.setup} · ชีตไม่รับ ${r.rejected} รายการ` : `ส่งขึ้นชีตแล้ว ${r.sent} รายการ${r.setup ? ' · ตั้งค่า ' + r.setup : ''}${r.deleted ? ' · ลบ ' + r.deleted : ''}`);
 };
-window.addEventListener('online', () => { if(sheetOn()) pull(true); });
+const autoSyncOn = () => { try{ return localStorage.getItem(AUTOSYNC_KEY) === '1'; }catch(e){ return false; } };
+let autoSyncTimer = null;
+function scheduleAutoSync(delay = 900){
+  clearTimeout(autoSyncTimer);
+  if(!autoSyncOn() || !sheetOn() || !navigator.onLine || !queueSize()) return;
+  autoSyncTimer = setTimeout(async () => {
+    if(!autoSyncOn() || !sheetOn() || !navigator.onLine || !queueSize()) return;
+    if(busy){ scheduleAutoSync(2000); return; }
+    const r = await push();
+    if(r && !r.error && !r.rejected && (r.sent || r.setup || r.deleted)) toast('☁ ส่งขึ้นชีตอัตโนมัติแล้ว');
+  }, delay);
+}
+window.addEventListener('online', () => { if(!sheetOn()) return; if(autoSyncOn() && queueSize()) scheduleAutoSync(600); else pull(true); });
 document.addEventListener('visibilitychange', () => {
   if(document.hidden || !sheetOn()) return;
   const last = db.sheet.lastSync ? Date.parse(db.sheet.lastSync) : 0;
@@ -1645,15 +1754,15 @@ $('#fGoalEd').onsubmit = e => {
   if(goalEdit){
     const g = gOf(goalEdit);
     queue('goals', {id:goalEdit, name, target, due, status:'active', order:g.order || nextOrder(goals())});
-    persist(); closeM('#mGoal'); renderAll(); toast(`แก้ไขกระปุก${name}แล้ว · จะเปลี่ยนในชีตเมื่อกดส่ง`); return;
+    persist(); closeM('#mGoal'); renderAll(); scheduleAutoSync(1000); toast(`แก้ไขกระปุก${name}แล้ว · ${autoSyncOn() ? 'กำลังส่งขึ้นชีต…' : 'จะเปลี่ยนในชีตเมื่อกดส่ง'}`); return;
   }
   const id = rid('g');
   queue('goals', {id, name, target, due, status:'active', order:nextOrder(goals()), isNew:true});
   const now = new Date().toISOString();
   if(start > 0){ const it = {id:uid(), type:'goal_in', amount:start, fee:0, ts:toLocalInput(new Date()), note:'เงินเริ่มต้น', cat:'', from:'', to:'', goal:id, sync:'pending', createdAt:now, updatedAt:now};
     it.label = itemTitle(it); db.items.push(it); }
-  persist(); closeM('#mGoal'); renderAll();
-  toast(`สร้างกระปุก${name}แล้ว${start ? ' · ใส่ ' + yen(start) : ''} · รอส่ง ${queueSize()} รายการ`);
+  persist(); closeM('#mGoal'); renderAll(); scheduleAutoSync(1000);
+  toast(`สร้างกระปุก${name}แล้ว${start ? ' · ใส่ ' + yen(start) : ''} · ${autoSyncOn() ? 'กำลังส่งขึ้นชีต…' : 'รอส่ง ' + queueSize() + ' รายการ'}`);
 };
 $('#goClose').onclick = () => {
   const g = gOf(goalEdit); if(!g) return;
@@ -1663,12 +1772,12 @@ $('#goClose').onclick = () => {
     if(b > 0){ const it = {id:uid(), type:'goal_out', amount:b, fee:0, ts:toLocalInput(new Date()), note:'ปิดกระปุก', cat:'', from:'', to:'', goal:g.id, sync:'pending', createdAt:now, updatedAt:now};
       it.label = itemTitle(it); db.items.push(it); }
     queue('goals', {id:g.id, name:g.name, target:g.target, due:g.due || '', status:'closed', order:g.order});
-    persist(); closeM('#mGoal'); renderAll(); toast(`ปิดกระปุก${g.name}แล้ว · จะเปลี่ยนในชีตเมื่อกดส่ง`);
+    persist(); closeM('#mGoal'); renderAll(); scheduleAutoSync(1000); toast(`ปิดกระปุก${g.name}แล้ว · ${autoSyncOn() ? 'กำลังส่งขึ้นชีต…' : 'จะเปลี่ยนในชีตเมื่อกดส่ง'}`);
   });
 };
 $('#goDel').onclick = () => {
   const g = gOf(goalEdit); if(!g) return;
-  ask(`ลบกระปุก${g.name}?`, 'กระปุกนี้ยังไม่มีรายการ ลบได้เลย', () => { queueDelete('goals', g); persist(); closeM('#mGoal'); renderAll(); toast('ลบกระปุกแล้ว'); }, 'ลบ');
+  ask(`ลบกระปุก${g.name}?`, 'กระปุกนี้ยังไม่มีรายการ ลบได้เลย', () => { queueDelete('goals', g); persist(); closeM('#mGoal'); renderAll(); scheduleAutoSync(1000); toast('ลบกระปุกแล้ว'); }, 'ลบ');
 };
 const mv = {id:'', dir:'in'};
 function openMove(id, dir){
@@ -1854,7 +1963,9 @@ function deleteItem(id){
   const queued = it.synced ? {id:it.id, label:itemTitle(it), amount:it.synced.amount, ts:it.synced.ts, synced:it.synced} : null;
   if(queued && db.sheet) db.sheet.deletes.push(queued);
   persist(); renderAll();
-  toast(`ลบ ${itemTitle(it)} ${yen(it.amount)}${queued ? ' · ลบในชีตเมื่อกดส่ง' : ''}`, 'เลิกทำ', () => {
+  if(queued) scheduleAutoSync(5500);     // wait for the 5s undo window before auto-syncing a delete
+  toast(`ลบ ${itemTitle(it)} ${yen(it.amount)}${queued ? (autoSyncOn() ? ' · กำลังลบในชีต…' : ' · ลบในชีตเมื่อกดส่ง') : ''}`, 'เลิกทำ', () => {
+    clearTimeout(autoSyncTimer);
     db.items.push(it);
     if(queued && db.sheet) db.sheet.deletes = db.sheet.deletes.filter(x => x.id !== it.id);
     persist(); renderAll();
@@ -1928,7 +2039,8 @@ $('#fEd').onsubmit = e => {
   if(/^goal_(in|out)$/.test(t)) Object.assign(it, {goal});
   it.label = itemTitle(it); it.sync = 'pending'; delete it.syncError;
   persist(); closeM('#mEdit'); renderAll();
-  toast('แก้ไขแล้ว · จะเปลี่ยนในชีตเมื่อกดส่ง');
+  scheduleAutoSync(900);
+  toast(autoSyncOn() && sheetOn() ? 'แก้ไขแล้ว · กำลังส่งขึ้นชีต…' : 'แก้ไขแล้ว · จะเปลี่ยนในชีตเมื่อกดส่ง');
 };
 
 /* ================= Settings ================= */
@@ -1997,7 +2109,7 @@ function renderSetBody(){
     <p class="hint">เงินที่เพื่อนคืนค่ากินไม่ใช่รายรับ ให้บันทึกเป็น "รับเงิน → เงินคืน (หักรายจ่าย)" แล้วเลือกหมวดที่จะหัก</p></details>`;
   moneyBox($('#calcInc')); renderCalc();
 }
-const setQ = (key, v) => { const base = cfg() ? cfg().settings[key] : undefined; if(String(base) === String(v)) delete db.q.settings[key]; else db.q.settings[key] = v; persist(); renderAll(); };
+const setQ = (key, v) => { const base = cfg() ? cfg().settings[key] : undefined; if(String(base) === String(v)) delete db.q.settings[key]; else db.q.settings[key] = v; persist(); renderAll(); scheduleAutoSync(1200); };
 $('#setBody').addEventListener('change', e => {
   if(e.target.id === 'setDay') setQ('cycle_start_day', Number(e.target.value));
   if(e.target.id === 'setGoalW') setQ('goal_wallet', e.target.value);
@@ -2045,14 +2157,14 @@ $('#fWallet').onsubmit = e => {
   $('#waErr').textContent = err; if(err) return;
   if(walletEdit){ const w = wOf(walletEdit); queue('wallets', {id:w.id, name, opening, order:w.order, status:w.status || 'active'}); }
   else queue('wallets', {id:rid('w'), name, opening, order:nextOrder(wallets()), status:'active', isNew:true});
-  persist(); closeM('#mWallet'); renderAll(); toast(`บันทึกกระเป๋า${name}แล้ว · จะเปลี่ยนในชีตเมื่อกดส่ง`);
+  persist(); closeM('#mWallet'); renderAll(); scheduleAutoSync(1000); toast(`บันทึกกระเป๋า${name}แล้ว · ${autoSyncOn() ? 'กำลังส่งขึ้นชีต…' : 'จะเปลี่ยนในชีตเมื่อกดส่ง'}`);
 };
 $('#waDel').onclick = () => {
   const w = wOf(walletEdit); if(!w) return;
   if(settings().goal_wallet === w.id){ $('#waErr').textContent = 'กระเป๋านี้เก็บเงินของกระปุกอยู่ เปลี่ยนกระเป๋าของกระปุกก่อน'; return; }
   const used = w.used || usedLocal('wallets', w.id);
   ask(used ? `ซ่อนกระเป๋า${w.name}?` : `ลบกระเป๋า${w.name}?`, used ? 'กระเป๋านี้มีรายการแล้ว จึงซ่อนแทนการลบ ประวัติยังอยู่ และแสดงอีกครั้งได้' : 'กระเป๋านี้ยังไม่มีรายการ ลบได้เลย', () => {
-    queueDelete('wallets', w); persist(); closeM('#mWallet'); renderAll();
+    queueDelete('wallets', w); persist(); closeM('#mWallet'); renderAll(); scheduleAutoSync(1000);
   }, used ? 'ซ่อน' : 'ลบ');
 };
 let catEdit = null, catParent = '', catNewKind = 'expense';
@@ -2074,7 +2186,7 @@ $('#fCatEd').onsubmit = e => {
   $('#caErr').textContent = err; if(err) return;
   if(catEdit){ const c = cOf(catEdit); queue('categories', {id:c.id, parent:c.parent || '', name, order:c.order, status:c.status || 'active', kind:c.kind}); }
   else queue('categories', {id:rid('c'), parent:catParent, name, order:nextOrder(sib), status:'active', kind:catNewKind, isNew:true});
-  persist(); closeM('#mCat'); renderAll(); toast(`บันทึกหมวด${name}แล้ว · จะเปลี่ยนในชีตเมื่อกดส่ง`);
+  persist(); closeM('#mCat'); renderAll(); scheduleAutoSync(1000); toast(`บันทึกหมวด${name}แล้ว · ${autoSyncOn() ? 'กำลังส่งขึ้นชีต…' : 'จะเปลี่ยนในชีตเมื่อกดส่ง'}`);
 };
 $('#caDel').onclick = () => {
   const c = cOf(catEdit); if(!c) return;
@@ -2084,7 +2196,7 @@ $('#caDel').onclick = () => {
   ask(used || subs.length ? `ซ่อนหมวด${c.name}?` : `ลบหมวด${c.name}?`, used || subs.length ? 'หมวดนี้มีรายการแล้ว จึงซ่อนแทนการลบ ประวัติและกราฟย้อนหลังยังอยู่' : 'หมวดนี้ยังไม่มีรายการ ลบได้เลย', () => {
     if(used || subs.length){ queue('categories', {...pickF('categories', c), status:'hidden'}); subs.forEach(s => { if(s.status !== 'hidden') queue('categories', {...pickF('categories', s), status:'hidden'}); }); }
     else queueDelete('categories', c);
-    persist(); closeM('#mCat'); renderAll();
+    persist(); closeM('#mCat'); renderAll(); scheduleAutoSync(1000);
   }, used || subs.length ? 'ซ่อน' : 'ลบ');
 };
 /* ---------- split calculator: kept on this phone only, never sent to the sheet ---------- */
@@ -2152,9 +2264,10 @@ function incomeStarter(){
 async function checkPersist(){
   const el = () => $('#stPersist');
   try{
-    if(!navigator.storage?.persist){ el().textContent = 'เบราว์เซอร์นี้ไม่รองรับการล็อกพื้นที่จัดเก็บ'; return; }
+    const idbTag = idbOk ? ' + สำรอง IndexedDB' : '';
+    if(!navigator.storage?.persist){ el().textContent = `เบราว์เซอร์นี้ไม่รองรับการล็อกพื้นที่จัดเก็บ${idbTag}`; return; }
     const p = await navigator.storage.persisted() || await navigator.storage.persist();
-    el().textContent = p ? '🔒 พื้นที่จัดเก็บถาวร' : '⚠️ ยังไม่ถาวร · ส่งขึ้นชีตเป็นประจำ';
+    el().textContent = (p ? '🔒 พื้นที่จัดเก็บถาวร' : '⚠️ ยังไม่ถาวร · ส่งขึ้นชีตเป็นประจำ') + idbTag;
   }catch(e){ el().textContent = 'ตรวจสอบพื้นที่จัดเก็บไม่ได้'; }
 }
 $('#shConnect').onclick = async () => {
@@ -2218,17 +2331,55 @@ function renderOld(){
   $('#oldDel').onclick = () => ask('ลบข้อมูลเวอร์ชันก่อน?', 'ลบเฉพาะในเครื่องนี้ ชีตเก่าไม่เปลี่ยน · แนะนำให้ดาวน์โหลดเก็บไว้ก่อน', () => { localStorage.removeItem(OLD_KEY); renderAll(); toast('ลบแล้ว'); }, 'ลบ');
 }
 
-/* ================= Theme & Boot ================= */
+/* ================= Crash recovery, Theme, Auto-sync & Boot ================= */
+function showCrash(msg){
+  $('#crashMsg').textContent = String(msg || 'unknown').slice(0, 120);
+  $('#crashBar').hidden = false;
+}
+window.addEventListener('error', e => showCrash(e.message || 'script error'));
+window.addEventListener('unhandledrejection', e => showCrash((e.reason && e.reason.message) || e.reason || 'async error'));
+$('#crashReload').onclick = () => location.reload();
+$('#crashDl').onclick = () => $('#stDl').click();
+$('#crashHide').onclick = () => { $('#crashBar').hidden = true; };
+
+const darkMQ = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)');
+function syncMetaTheme(th){
+  const dark = th === 'dark' || (th === 'auto' && darkMQ && darkMQ.matches);
+  const m = $('#metaTheme'); if(m) m.setAttribute('content', dark ? '#0d1416' : '#ffffff');
+}
 function applyTheme(th){
   th = th === 'light' || th === 'dark' ? th : 'auto';
   if(th === 'auto') document.documentElement.removeAttribute('data-theme');
   else document.documentElement.dataset.theme = th;
   try{ localStorage.setItem(THEME_KEY, th); }catch(e){}
+  syncMetaTheme(th);
   $$('#setTheme button').forEach(b => { const on = b.dataset.th === th; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
 }
 $('#setTheme').onclick = e => { const b = e.target.closest('[data-th]'); if(b) applyTheme(b.dataset.th); };
+if(darkMQ && darkMQ.addEventListener) darkMQ.addEventListener('change', () => {
+  try{ if((localStorage.getItem(THEME_KEY) || 'auto') === 'auto') syncMetaTheme('auto'); }catch(e){}
+});
+$('#setAutoSync').checked = autoSyncOn();
+$('#setAutoSync').onchange = e => {
+  const on = !!e.target.checked;
+  try{ localStorage.setItem(AUTOSYNC_KEY, on ? '1' : '0'); }catch(err){}
+  toast(on ? 'เปิดส่งขึ้นชีตอัตโนมัติแล้ว' : 'ปิดส่งขึ้นชีตอัตโนมัติแล้ว (กดส่งเองจากแถบด้านบน)');
+  if(on && queueSize()) scheduleAutoSync(400);
+};
 try{ applyTheme(localStorage.getItem(THEME_KEY) || 'auto'); }catch(e){ applyTheme('auto'); }
-persist();
+if(!hadLocalData){
+  idbLoad().then(raw => {
+    const recovered = parseDb(raw);
+    if(recovered && (recovered.items.length || recovered.sheet)){
+      db = recovered;
+      persist(); renderAll();
+      toast('กู้คืนข้อมูลจากพื้นที่สำรองในเครื่องอัตโนมัติแล้ว');
+      if(sheetOn()) pull(true);
+    }
+  });
+} else {
+  persist();
+}
 renderAll();
 if(sheetOn()) pull(true);
 /* Offline support. When a newer version takes over, reload once so it shows right away.
