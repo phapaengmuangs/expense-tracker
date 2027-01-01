@@ -347,6 +347,7 @@ function validateTx_(t, ref) {
     case 'goal_pay':
       if (!w(t.from)) return 'bad_from';
       if (!g(t.goal)) return 'bad_goal';
+      if (t.category && kindOf(t.category) !== 'expense') return 'bad_category';
       if (fee >= t.amount) return 'bad_fee';
       break;
     case 'goal_in':
@@ -371,7 +372,7 @@ function safe_(s) {
 }
 
 function toRow_(t, tz) {
-  const cat = ['expense', 'income', 'refund'].indexOf(t.type) >= 0 ? t.category || '' : '';
+  const cat = ['expense', 'income', 'refund', 'goal_pay'].indexOf(t.type) >= 0 ? t.category || '' : '';
   const goal = /^goal_/.test(t.type) ? t.goal : '';
   const from = ['expense', 'transfer', 'goal_pay', 'adjust'].indexOf(t.type) >= 0 ? t.from || '' : '';
   const to = ['income', 'refund', 'transfer', 'adjust'].indexOf(t.type) >= 0 ? t.to || '' : '';
@@ -392,10 +393,14 @@ function cycleOf_(date, tz, sd) {
 function prevKey_(k) { return k % 100 === 1 ? k - 89 : k - 1; }
 function range_(k, sd) {
   const y = Math.floor(k / 100), m = k % 100;
-  const stz = Session.getScriptTimeZone();
-  const start = sd > 1 ? new Date(y, m - 2, sd) : new Date(y, m - 1, 1);
-  const end = sd > 1 ? new Date(y, m - 1, sd - 1) : new Date(y, m, 0);
-  return { key: k, start: Utilities.formatDate(start, stz, 'yyyy-MM-dd'), end: Utilities.formatDate(end, stz, 'yyyy-MM-dd') };
+  const pad2 = function (n) { return (n < 10 ? '0' : '') + n; };
+  const dStr = function (yr, mo, dy) { return yr + '-' + pad2(mo) + '-' + pad2(dy); };
+  if (sd > 1) {
+    const py = m === 1 ? y - 1 : y, pm = m === 1 ? 12 : m - 1;
+    return { key: k, start: dStr(py, pm, sd), end: dStr(y, m, sd - 1) };
+  }
+  const lastDay = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  return { key: k, start: dStr(y, m, 1), end: dStr(y, m, lastDay) };
 }
 
 function buildConfig_(ss, ref) {
