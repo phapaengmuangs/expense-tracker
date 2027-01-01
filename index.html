@@ -112,6 +112,12 @@ select.f:disabled{opacity:.55}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chip{min-height:40px;padding:6px 14px;border-radius:999px;border:1.5px solid var(--rule);background:var(--card);font-size:15px}
 .chip.on{background:var(--acc);color:var(--accInk);border-color:var(--acc)}
+.qgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
+.qblk{display:flex;flex-direction:column;justify-content:center;align-items:flex-start;text-align:left;gap:2px;min-height:52px;padding:8px 12px;border-radius:12px;border:1.5px solid var(--rule);background:var(--card);font-size:14px;line-height:1.25;overflow:hidden}
+.qblk b{display:block;width:100%;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qblk small{display:block;width:100%;font-size:12px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qblk.on{background:var(--acc);color:var(--accInk);border-color:var(--acc)}
+.qblk.on small{color:color-mix(in srgb,var(--accInk) 80%,transparent)}
 .btn{min-height:48px;border-radius:12px;border:1.5px solid var(--rule);background:var(--card);padding:8px 14px;font-weight:600;font-size:15px}
 .btn.pri{background:var(--acc);color:var(--accInk);border-color:var(--acc)}
 .btn.warn{color:var(--warn)}
@@ -124,9 +130,10 @@ nav.tabs button{border:0;background:none;font-size:11.5px;color:var(--sub);font-
 nav.tabs button .ti{font-size:18px;line-height:1}
 nav.tabs button.on{color:var(--acc);font-weight:700;box-shadow:inset 0 3px 0 var(--acc)}
 nav.tabs button.tab-add{box-shadow:none;padding:0;overflow:visible}
-nav.tabs button.tab-add .fab{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;background:var(--acc);color:var(--accInk);font-size:30px;font-weight:700;line-height:1;margin-top:-20px;border:4px solid var(--bg);box-shadow:0 4px 14px color-mix(in srgb,var(--acc) 35%,rgba(0,0,0,.25));transition:transform .12s,box-shadow .15s}
-nav.tabs button.tab-add.on .fab{box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 45%,transparent),0 6px 18px color-mix(in srgb,var(--acc) 40%,rgba(0,0,0,.28))}
-nav.tabs button.tab-add:active .fab{transform:scale(.93)}
+nav.tabs button.tab-add .fab{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(145deg,color-mix(in srgb,var(--acc) 84%,#fff),var(--acc));color:var(--accInk);margin-top:-18px;border:3px solid var(--bg);box-shadow:0 6px 16px color-mix(in srgb,var(--acc) 36%,rgba(0,0,0,.32)),inset 0 1px 0 rgba(255,255,255,.32);transition:transform .14s ease,box-shadow .18s ease,filter .18s ease}
+nav.tabs button.tab-add .fab svg{width:26px;height:26px;display:block}
+nav.tabs button.tab-add.on .fab{transform:translateY(-2px);box-shadow:0 8px 22px color-mix(in srgb,var(--acc) 52%,rgba(0,0,0,.35)),inset 0 1px 0 rgba(255,255,255,.42)}
+nav.tabs button.tab-add:active .fab{transform:scale(.92)}
 @media (prefers-reduced-motion:reduce){nav.tabs button.tab-add .fab{transition:none}}
 [hidden]{display:none!important}           /* the hidden attribute always wins over a display rule */
 .seg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;background:var(--card);border-radius:12px;padding:4px;margin-bottom:10px}
@@ -137,14 +144,6 @@ nav.tabs button.tab-add:active .fab{transform:scale(.93)}
 .a.pos{color:var(--acc)}
 .goal .gh{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .goal .gh .btn.sm{min-height:34px;padding:4px 10px;font-size:13px}
-/* dashboard floating left jump menu */
-#d-pie,#d-wallet,#d-goal{scroll-margin-top:16px}
-.dnav{position:fixed;left:max(8px,calc(50% - 332px));top:50%;transform:translateY(-50%);z-index:12;display:flex;flex-direction:column;gap:4px;padding:5px;border-radius:999px;border:1px solid var(--rule);background:color-mix(in srgb,var(--bg) 85%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 6px 20px rgba(0,0,0,.18)}
-.dnav button{width:38px;height:38px;border:0;border-radius:50%;background:none;display:grid;place-items:center;font-size:18px;line-height:1;padding:0;transition:background .15s,transform .12s}
-.dnav button:active{transform:scale(.92)}
-.dnav button.on{background:var(--acc);box-shadow:0 2px 8px color-mix(in srgb,var(--acc) 40%,transparent)}
-@media (max-width:660px){#v-dash.on #dash{padding-left:48px}}
-@media (prefers-reduced-motion:reduce){.dnav button{transition:none}}
 .sync{display:block;width:100%;text-align:center;border:1px solid var(--rule);background:var(--card);border-radius:10px;padding:9px 12px;font-size:14px;margin:0 0 12px;min-height:42px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sync.pend{border-color:var(--acc);color:var(--acc);font-weight:600}
 .sync.warn{color:var(--warn);border-color:var(--warn)}
@@ -324,6 +323,7 @@ body.calc-open .modal.on .sheet{padding-bottom:calc(370px + env(safe-area-inset-
       <div class="seg" id="inIncMode" role="tablist" aria-label="ชนิดของเงินที่รับ" hidden>
         <button type="button" data-im="income">รายรับ</button><button type="button" data-im="refund">เงินคืน (หักรายจ่าย)</button></div>
       <p class="hint" id="inIncHint" hidden></p>
+      <div id="fRecent" class="qgrid"></div>
       <div id="fGoal"><label class="l" for="inGoal">จ่ายจากกระปุก</label><select class="f" id="inGoal"></select></div>
       <div id="fCat">
         <label class="l" for="inMain" id="fCatL">หมวด</label>
@@ -331,7 +331,6 @@ body.calc-open .modal.on .sheet{padding-bottom:calc(370px + env(safe-area-inset-
         <div id="fSub"><label class="l" for="inSub" id="fSubL">หมวดย่อย</label><select class="f" id="inSub"></select></div>
         <div class="lineinfo" id="inCatInfo" hidden></div>
       </div>
-      <div id="fRecent" class="chips" style="margin-top:14px"></div>
       <div id="fFrom"><label class="l" for="inFrom" id="fFromL">จ่ายจาก</label><select class="f" id="inFrom"></select></div>
       <div id="fTo"><label class="l" for="inTo" id="fToL">ไปกระเป๋า</label><select class="f" id="inTo"></select></div>
       <div class="amtbox"><label for="inAmt">จำนวนเงิน</label>
@@ -361,18 +360,13 @@ body.calc-open .modal.on .sheet{padding-bottom:calc(370px + env(safe-area-inset-
   <section id="v-dash" class="view" aria-label="ภาพรวม">
     <h1>ภาพรวม</h1>
     <div class="card need" hidden><p>เชื่อมต่อ Google Sheet ที่แท็บตั้งค่า เพื่อดูว่าเงินไปทางไหน</p><button class="btn pri goSet">ไปที่ตั้งค่า</button></div>
-    <nav class="dnav" id="dashNav" aria-label="ทางลัดภาพรวม" hidden>
-      <button type="button" data-jump="d-pie" title="เงินไปทางไหน" aria-label="เงินไปทางไหน">📊</button>
-      <button type="button" data-jump="d-wallet" title="เงินที่ใช้ได้" aria-label="เงินที่ใช้ได้">👛</button>
-      <button type="button" data-jump="d-goal" title="กระปุก" aria-label="กระปุก">🐷</button>
-    </nav>
     <div id="dash"></div>
   </section>
 
-  <!-- ============ GOALS ============ -->
-  <section id="v-goal" class="view" aria-label="กระปุก">
-    <h1>กระปุกเป้าหมาย</h1>
-    <div class="card need" hidden><p>เชื่อมต่อ Google Sheet ที่แท็บตั้งค่าก่อน แล้วสร้างกระปุกได้เลย</p><button class="btn pri goSet">ไปที่ตั้งค่า</button></div>
+  <!-- ============ WALLETS & GOALS ============ -->
+  <section id="v-goal" class="view" aria-label="เงินที่มี">
+    <h1>เงินที่มี</h1>
+    <div class="card need" hidden><p>เชื่อมต่อ Google Sheet ที่แท็บตั้งค่าก่อน เพื่อดูกระเป๋าเงินและกระปุก</p><button class="btn pri goSet">ไปที่ตั้งค่า</button></div>
     <div id="goals"></div>
   </section>
 
@@ -427,9 +421,9 @@ body.calc-open .modal.on .sheet{padding-bottom:calc(370px + env(safe-area-inset-
 </main>
 
 <nav class="tabs" role="tablist">
-  <button data-v="goal"><span class="ti">🐷</span><span>กระปุก</span></button>
+  <button data-v="goal"><span class="ti">💰</span><span>เงินที่มี</span></button>
   <button data-v="dash"><span class="ti">📊</span><span>ภาพรวม</span></button>
-  <button data-v="input" class="tab-add on" aria-label="บันทึก"><span class="fab">＋</span></button>
+  <button data-v="input" class="tab-add on" aria-label="บันทึก"><span class="fab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span></button>
   <button data-v="hist"><span class="ti">📅</span><span>ประวัติ</span></button>
   <button data-v="set"><span class="ti">⚙️</span><span>ตั้งค่า</span></button>
 </nav>
@@ -1082,14 +1076,14 @@ function renderInput(){
     db.items.filter(i => i.type === 'transfer').sort((a,b) => b.createdAt.localeCompare(a.createdAt)).forEach(i => {
       if(pairs.length < 4 && !pairs.some(p => p.from === i.from && p.to === i.to) && wOf(i.from) && wOf(i.to)) pairs.push({from:i.from, to:i.to});
     });
-    pairs.forEach(p => recChips.push(`<button type="button" class="chip${sx.from===p.from && sx.to===p.to ? ' on' : ''}" data-pf="${esc(p.from)}" data-pt="${esc(p.to)}">${esc(wName(p.from))} → ${esc(wName(p.to))}</button>`));
+    pairs.forEach(p => recChips.push(`<button type="button" class="qblk${sx.from===p.from && sx.to===p.to ? ' on' : ''}" data-pf="${esc(p.from)}" data-pt="${esc(p.to)}"><b>${esc(wName(p.from))}</b><small>→ ${esc(wName(p.to))}</small></button>`));
   } else if(t === 'expense'){
     const exps = [];
     db.items.filter(i => i.type === 'expense' && i.cat && i.from).sort((a,b) => b.createdAt.localeCompare(a.createdAt)).forEach(i => {
       const c = cOf(i.cat), w = wOf(i.from);
       if(exps.length < 4 && c && c.status !== 'hidden' && w && w.status !== 'hidden' && !exps.some(p => p.cat === i.cat && p.from === i.from)) exps.push({cat:i.cat, from:i.from});
     });
-    exps.forEach(p => recChips.push(`<button type="button" class="chip${pickedCat()===p.cat && sx.from===p.from ? ' on' : ''}" data-ec="${esc(p.cat)}" data-ef="${esc(p.from)}">${esc(catLabel(p.cat))} · ${esc(wName(p.from))}</button>`));
+    exps.forEach(p => recChips.push(`<button type="button" class="qblk${pickedCat()===p.cat && sx.from===p.from ? ' on' : ''}" data-ec="${esc(p.cat)}" data-ef="${esc(p.from)}"><b>${esc(catLabel(p.cat))}</b><small>${esc(wName(p.from))}</small></button>`));
   }
   $('#fRecent').innerHTML = recChips.join('');
   $('#fRecent').hidden = !recChips.length;
@@ -1456,14 +1450,12 @@ $('#rcOk').onclick = () => {
    the only targets in the app are the goals the user sets for themselves. */
 let pieMode = 'cur', piePick = '';
 function renderDash(){
-  const el = $('#dash'), nav = $('#dashNav');
-  if(!ready()){ el.innerHTML = ''; nav.hidden = true; return; }
-  nav.hidden = false;
+  const el = $('#dash');
+  if(!ready()){ el.innerHTML = ''; return; }
   const D = localDelta(), k = curKey(), pk = shiftKey(k, -1);
   const [a, b] = cycleRange(k), today = new Date(); today.setHours(0,0,0,0);
   const totalDays = Math.round((b - a)/dayMs), passed = Math.min(totalDays, Math.max(1, Math.round((today - a)/dayMs) + 1));
   const used = totalSpend(k, D), prev = totalSpend(pk, D), inc = incomeOf(k, D), gp = goalPayOf(k, D);
-  const fm = freeMoney(D), gs = activeG();
   const t = db.sheet.lastSync ? new Date(db.sheet.lastSync) : null, n = queueSize();
   el.innerHTML = `
   <div class="card">
@@ -1480,19 +1472,7 @@ function renderDash(){
   </div>
   ${incomeCard(D, k, pk, inc)}
   ${pieCard(D, k, pk)}
-  <div class="card" id="d-wallet"><h2>เงินที่ใช้ได้</h2>
-    ${activeW().map(w => { const v = wUse(w, D), g = isGoalW(w) && fm;
-      return `<div class="drow"><div class="top"><span>${esc(w.name)}${g ? ' <small class="tagc">ใช้งาน</small>' : ''} <button class="lnk" data-recon="${esc(w.id)}">ตรวจยอด</button></span><span class="${v < 0 ? 'over-t' : ''}">${yen(v)}</span></div>${g ? `<small class="sub2">ยอดในบัญชี ${yen(fm.bal)} · กันไว้ในกระปุก ${yen(fm.inGoals)}</small>` : ''}</div>`; }).join('') || '<p class="hint">ยังไม่มีกระเป๋า</p>'}
-    ${activeW().length ? `<div class="drow tot"><div class="top"><span>รวมใช้ได้</span><span class="${activeW().reduce((x,w) => x + wUse(w, D), 0) < 0 ? 'over-t' : ''}">${yen(activeW().reduce((x,w) => x + wUse(w, D), 0))}</span></div></div>` : ''}
-  </div>
-  <div class="card" id="d-goal"><div class="hrow2"><h2>🐷 กระปุก</h2>${fm ? `<span class="gsum"><b>${yen(fm.inGoals)}</b><small>อยู่ใน ${esc(fm.w.name)}</small></span>` : ''}</div>
-    ${fm && fm.free < 0 ? `<div class="warnbox">⚠️ เงินในกระปุกรวม ${yen(fm.inGoals)} มากกว่ายอด ${esc(fm.w.name)} ${yen(fm.bal)} อยู่ <b>${yen(-fm.free)}</b></div>` : ''}
-    ${gs.length ? gs.map(g => { const v = gBal(g, D);
-      return `<div class="drow"><div class="top"><span>${esc(g.name)}</span><span>${yen(v)}${g.target ? ' / ' + yen(g.target) : ''}</span></div>${g.target ? meter(v, g.target) : ''}</div>`; }).join('') : '<p class="hint">ยังไม่มีกระปุก</p>'}
-    <div class="bar2"><button class="btn sm" data-go="goal">ดูและจัดการกระปุก</button></div>
-  </div>
   <p class="hint">ข้อมูลจากชีต ณ ${t ? esc(fmtDT(toLocalInput(t))) : '-'}${n ? ` รวมรายการที่รอส่ง ${n} รายการ` : ''}</p>`;
-  syncDashNav();
 }
 
 /* income this cycle by income type, beside last cycle; income with no type shows as "ไม่ระบุ" */
@@ -1536,7 +1516,7 @@ function pieCard(D, k, pk){
     ? `<small><span class="chip-dot" style="background:${slot(pick.m.id)}"></span>${esc(pick.m.name)}</small><b>${yen(pick.v)}</b>
        <span class="pct">${(pick.v/total*100).toFixed(1)}%</span><small>${esc(cmp(pick))}</small>`
     : `<small>${cur ? 'ใช้ไปรอบนี้' : 'ใช้ไปรอบก่อน'}</small><b>${yen(total)}</b><small>${live.length} หมวด · รอบ ${key}</small>`;
-  return `<div class="card pie-root dn-card" id="d-pie">
+  return `<div class="card pie-root dn-card">
     <div class="dn-head"><h2>เงินไปทางไหน</h2>
       <div class="dn-seg" role="tablist" aria-label="รอบที่แสดง">
         <button type="button" class="${cur?'on':''}" data-pm="cur" role="tab" aria-selected="${cur}">รอบนี้</button>
@@ -1559,31 +1539,7 @@ function pieCard(D, k, pk){
       </details>`; }).join('')}</div>
   </div>`;
 }
-const DASH_SECS = ['d-pie', 'd-wallet', 'd-goal'];
-let dashLockUntil = 0;
-function setDashNav(id){ $$('#dashNav button').forEach(b => b.classList.toggle('on', b.dataset.jump === id)); }
-function syncDashNav(){
-  if(curView !== 'dash' || !ready() || Date.now() < dashLockUntil) return;
-  const nearBottom = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 24;
-  if(nearBottom){ setDashNav('d-goal'); return; }
-  let active = DASH_SECS[0];
-  for(const id of DASH_SECS){
-    const s = document.getElementById(id);
-    if(s && s.getBoundingClientRect().top <= window.innerHeight * 0.4) active = id;
-  }
-  setDashNav(active);
-}
-$('#dashNav').addEventListener('click', e => {
-  const b = e.target.closest('[data-jump]'); if(!b) return;
-  const s = document.getElementById(b.dataset.jump); if(!s) return;
-  dashLockUntil = Date.now() + 700;
-  setDashNav(b.dataset.jump);
-  s.scrollIntoView({behavior:'smooth', block:'start'});
-});
-window.addEventListener('scroll', syncDashNav, {passive:true});
 $('#dash').addEventListener('click', e => {
-  const rcB = e.target.closest('[data-recon]'); if(rcB) return openRecon(rcB.dataset.recon);
-  const go = e.target.closest('[data-go]'); if(go) return show(go.dataset.go);
   const m = e.target.closest('[data-pm]');
   if(m){ pieMode = m.dataset.pm; piePick = ''; renderDash(); return; }
   const p = e.target.closest('[data-pie]');
@@ -1615,8 +1571,9 @@ function goalPlan(g, b){
 function renderGoals(){
   const el = $('#goals');
   if(!ready()){ el.innerHTML = ''; return; }
-  const D = localDelta(), all = goals(), act = all.filter(g => g.status !== 'closed'), closed = all.filter(g => g.status === 'closed');
+  const D = localDelta(), ws = activeW(), all = goals(), act = all.filter(g => g.status !== 'closed'), closed = all.filter(g => g.status === 'closed');
   const fm = freeMoney(D), inGoals = act.reduce((x,g) => x + gBal(g, D), 0);
+  const totalBal = ws.reduce((x,w) => x + wBal(w, D), 0), totalUse = ws.reduce((x,w) => x + wUse(w, D), 0);
   const card = g => { const b = gBal(g, D), pct = g.target ? Math.min(100, b/g.target*100) : 0;
     return `<div class="goal${g.status === 'closed' ? ' closed' : ''}">
       <div class="gh"><span><b>${esc(g.name)}</b>${g.queued ? `<span class="tag ${g.error ? 'e' : 'p'}">${g.error ? 'ชีตไม่รับ' : 'รอส่ง'}</span>` : ''}</span>
@@ -1629,6 +1586,18 @@ function renderGoals(){
           <button class="btn" data-gpay="${esc(g.id)}"${b > 0 ? '' : ' disabled'}>ใช้จ่าย</button><button class="btn" data-ged="${esc(g.id)}" aria-label="แก้ไขกระปุก">✏️</button></div>`}
     </div>`; };
   el.innerHTML = `
+    <div class="card">
+      <small>ยอดเงินรวมทุกกระเป๋า</small>
+      <div class="big">${yen(totalBal)}</div>
+      <small>ใช้ได้จริง ${yen(totalUse)} · กันไว้ในกระปุก ${yen(inGoals)}</small>
+    </div>
+    <div class="card">
+      <h2>👛 กระเป๋าเงิน</h2>
+      ${ws.map(w => { const bal = wBal(w, D), g = isGoalW(w) && fm;
+        return `<div class="drow"><div class="top"><span>${esc(w.name)}${g ? ' <small class="tagc">กระปุก</small>' : ''} <button type="button" class="lnk" data-recon="${esc(w.id)}">ตรวจยอด</button></span><span class="${bal < 0 ? 'over-t' : ''}">${yen(bal)}</span></div>${g ? `<small class="sub2">ใช้ได้ ${yen(fm.free)} · กันไว้ในกระปุก ${yen(fm.inGoals)}</small>` : ''}</div>`; }).join('') || '<p class="hint">ยังไม่มีกระเป๋าเงิน</p>'}
+      ${ws.length ? `<div class="drow tot"><div class="top"><span>รวมทุกกระเป๋า</span><span class="${totalBal < 0 ? 'over-t' : ''}">${yen(totalBal)}</span></div></div>` : ''}
+    </div>
+    <h2 style="margin:20px 0 8px">🐷 กระปุกเป้าหมาย</h2>
     <div class="card"><small>เงินในกระปุกทั้งหมด</small><div class="big">${yen(inGoals)}</div>
       ${fm ? `<small>${esc(fm.w.name)} ${yen(fm.bal)} · ยังไม่ได้แบ่งเข้ากระปุก ${yen(fm.free)}</small>` : '<small>⚠️ ยังไม่ได้เลือกกระเป๋าที่เก็บเงินของกระปุก (แท็บตั้งค่า)</small>'}</div>
     ${fm && fm.free < 0 ? `<div class="warnbox">⚠️ เงินในกระปุกรวม <b>${yen(fm.inGoals)}</b> มากกว่ายอด ${esc(fm.w.name)} <b>${yen(fm.bal)}</b> อยู่ <b>${yen(-fm.free)}</b><br>
